@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.1',
+    date: '12-22',
+    items: [
+      '新增应用内在线更新：启动自动检查与设置页手动检查，发现新版本弹窗提示，应用内下载 APK 并调起系统安装',
+      '更新源接入 GitHub Releases，支持下载进度显示、SHA-256 校验与未知来源安装授权引导',
+    ],
+  },
+  {
     version: '0.5.0',
     date: '12-22',
     items: [

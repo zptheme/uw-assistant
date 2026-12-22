@@ -18,10 +18,10 @@ export const STUDIO_NAME = '子佩工作室';
 export const OFFICIAL_SITE = 'https://zptheme.com';
 
 /** 页脚展示用版本号：与 package.json / tauri.conf.json 的 version 同步维护 */
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.5.1';
 
 /**
  * GitHub 仓库（owner/repo）：APP 内检查更新读取该仓库的 Latest Release。
- * 填成实际仓库即可，例如 "yourname/uw-assistant"；留空则静默跳过检查。
+ * 可通过 VITE_GITHUB_REPO 覆盖；默认指向当前公开发布仓库。
  */
-export const GITHUB_REPO = (import.meta.env.VITE_GITHUB_REPO ?? '').trim();
+export const GITHUB_REPO = (import.meta.env.VITE_GITHUB_REPO ?? 'zptheme/uw-assistant').trim();
