@@ -50,3 +50,6 @@ VITE_GITHUB_REPO=zptheme/uw-assistant
 ## 说明
 
 核保结论与建议仅供从业辅助参考，最终以保险公司正式核保结果为准。
+
+##访问网站
+zptheme.com
