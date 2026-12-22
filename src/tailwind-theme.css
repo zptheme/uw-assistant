@@ -1,0 +1,803 @@
+:root {
+  --button-outline: rgba(0,0,0, .10);
+  --badge-outline: rgba(0,0,0, .05);
+
+  /* Automatic computation of border around primary / danger buttons */
+  --opaque-button-border-intensity: -8; /* In terms of percentages */
+
+  /* Backgrounds applied on top of other backgrounds when hovered/active */
+  --elevate-1: rgba(0,0,0, .03);
+  --elevate-2: rgba(0,0,0, .08);
+
+  /* ---- 保鉴 2.0 · 紫蓝渐变主题（对齐蚂蚁阿福式移动端视觉） ---- */
+  --background: hsl(249 60% 97%);
+  --foreground: hsl(244 47% 20%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(244 47% 20%);
+  --card-border: hsl(246 54% 93%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(244 47% 20%);
+  /* 主色：紫蓝（#5B6CFF → #8B5CF6）；按钮走渐变，纯色调用 --primary */
+  --primary: hsl(234 100% 68%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(247 100% 96%);
+  --secondary-foreground: hsl(244 47% 20%);
+  --muted: hsl(247 100% 96%);
+  --muted-foreground: hsl(243 16% 44%);
+  --accent: hsl(247 100% 95%);
+  --accent-foreground: hsl(234 85% 58%);
+  --info: hsl(234 100% 68%);
+  --info-foreground: hsl(0 0% 100%);
+  --destructive: hsl(347 80% 52%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(169 71% 40%);
+  --success-foreground: hsl(166 70% 97%);
+  --warning: hsl(27 92% 47%);
+  --warning-foreground: hsl(30 90% 97%);
+  --brand-yellow: hsl(44 96% 58%);
+  --brand-yellow-foreground: hsl(44 90% 10%);
+  --border: hsl(246 54% 93%);
+  --input: hsl(246 40% 86%);
+  --ring: hsl(234 100% 68%);
+  --chart-1: #5b6cff;
+  --chart-2: #8b5cf6;
+  --chart-3: #22c7a9;
+  --chart-4: #ff9f43;
+  --chart-5: #ff5c7a;
+  --chart-6: #64748b;
+  --chart-7: #4338ca;
+  --chart-8: #14b8a6;
+  --sidebar: hsl(248 70% 99%);
+  --sidebar-foreground: hsl(244 40% 24%);
+  --sidebar-primary: hsl(234 100% 68%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(247 100% 95%);
+  --sidebar-accent-foreground: hsl(234 85% 58%);
+  --sidebar-border: hsl(246 54% 94%);
+  --sidebar-ring: hsl(234 100% 68%);
+
+  /* ---- P0 布局规范令牌 ---- */
+  --panel-2: hsl(247 80% 95%);
+
+  /* ---- 保鉴 2.0 设计语言令牌 ---- */
+  --surface: hsl(249 60% 97%);
+  --ink: hsl(244 47% 20%);
+  --ink-soft: hsl(243 16% 44%);
+  --ink-faint: hsl(238 20% 62%);
+  /* 页面底：薰衣草渐变（方案稿：浅蓝紫 → 粉白） */
+  --hero-grad: linear-gradient(180deg, hsl(246 100% 94%) 0%, hsl(250 100% 96%) 55%, hsl(249 60% 97%) 100%);
+  --page-grad: linear-gradient(180deg, hsl(245 100% 94%) 0%, hsl(250 100% 96.5%) 36%, hsl(330 100% 98%) 100%);
+  --primary-grad: linear-gradient(135deg, hsl(234 100% 68%) 0%, hsl(252 92% 66%) 52%, hsl(258 90% 66%) 100%);
+  --primary-grad-deep: linear-gradient(135deg, hsl(234 95% 62%) 0%, hsl(256 86% 60%) 100%);
+  --tile-a-grad: hsl(247 100% 95%);
+  --tile-b-grad: hsl(166 61% 93%);
+  /* 吉祥物「小保」：紫蓝机器人 + 星标 + 盾牌 */
+  --mascot-grad-a: #5b6cff;
+  --mascot-grad-b: #8b5cf6;
+  --mascot-antenna-stem: #c9c4ff;
+  --mascot-antenna-dot: #ffd66b;
+  /* 圆角角色：shell 容器 28 / card 卡片 22 / control 控件 16 */
+  --radius-shell: 1.75rem;
+  --radius-card: 1.375rem;
+  --radius-control: 1rem;
+  /* 阴影：卡片轻紫投影 / 浮层 */
+  --shadow-card: 0 8px 24px hsl(234 80% 60% / 0.10), 0 1px 0 hsl(0 0% 100% / 0.8) inset;
+  --shadow-panel: 0 14px 40px hsl(240 40% 30% / 0.16);
+  --shadow-cta: 0 12px 26px hsl(234 100% 68% / 0.34);
+
+  /* Computed borders using hsl relative color syntax */
+  --primary-border: hsl(from hsl(234 100% 68%) h s calc(l + var(--opaque-button-border-intensity)));
+  --secondary-border: hsl(from hsl(247 100% 96%) h s calc(l + var(--opaque-button-border-intensity)));
+  --destructive-border: hsl(from hsl(347 80% 52%) h s calc(l + var(--opaque-button-border-intensity)));
+  --accent-border: hsl(from hsl(247 100% 95%) h s calc(l + var(--opaque-button-border-intensity)));
+  --muted-border: hsl(from hsl(247 100% 96%) h s calc(l + var(--opaque-button-border-intensity)));
+  /* 字体 */
+  --font-sans:
+    'Source Han Sans SC', 'Noto Sans SC', 'AlibabaPuHuiTi-3', 'Alibaba PuHuiTi',
+    'HarmonyOS Sans SC', 'PingFang SC', 'Inter', 'SF Pro Text', 'Roboto',
+    '-apple-system', 'BlinkMacSystemFont', 'Microsoft Yahei', 'Helvetica Neue',
+    'Arial', 'sans-serif';
+  --font-serif:
+    'Songti SC', 'STSong', 'SimSun', 'Noto Serif SC', Georgia, 'Times New Roman',
+    Times, serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Consolas, 'Source Code Pro', monospace;
+  --radius: 1rem;
+  --shadow-x: 0px;
+  --shadow-y: 2px;
+  --shadow-blur: 12px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.02;
+  --shadow-color: #000000;
+  --shadow-2xs: 0px 2px 12px 0px hsl(0 0% 0% / 0.01);
+  --shadow-xs: 0px 2px 12px 0px hsl(0 0% 0% / 0.01);
+  --shadow-sm:
+    0px 2px 12px 0px hsl(0 0% 0% / 0.02), 0px 1px 2px -1px hsl(0 0% 0% / 0.02);
+  --shadow:
+    0px 2px 12px 0px hsl(0 0% 0% / 0.02), 0px 1px 2px -1px hsl(0 0% 0% / 0.02);
+  --shadow-md:
+    0px 2px 12px 0px hsl(0 0% 0% / 0.02), 0px 2px 4px -1px hsl(0 0% 0% / 0.02);
+  --shadow-lg:
+    0px 2px 12px 0px hsl(0 0% 0% / 0.02), 0px 4px 6px -1px hsl(0 0% 0% / 0.02);
+  --shadow-xl:
+    0px 2px 12px 0px hsl(0 0% 0% / 0.02), 0px 8px 10px -1px hsl(0 0% 0% / 0.02);
+  --shadow-2xl: 0px 2px 12px 0px hsl(0 0% 0% / 0.05);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+  /* 语义软底色 / 强描边 / 聚焦光环 */
+  --primary-soft: hsl(247 100% 96%);
+  --success-soft: hsl(166 61% 93%);
+  --warning-soft: hsl(30 100% 94%);
+  --violet: hsl(272 72% 55%);
+  --violet-soft: hsl(274 100% 96%);
+  --danger-soft: hsl(344 100% 95%);
+  --border-strong: hsl(246 40% 86%);
+  --shadow-focus: 0 0 0 3px hsl(234 100% 68% / 0.20);
+}
+
+/* ---- 深色模式（靛蓝夜空版） ---- */
+.dark {
+  --button-outline: rgba(255,255,255, .14);
+  --badge-outline: rgba(255,255,255, .08);
+  --elevate-1: rgba(255,255,255, .05);
+  --elevate-2: rgba(255,255,255, .09);
+
+  --background: hsl(240 32% 9%);
+  --foreground: hsl(240 30% 93%);
+  --card: hsl(240 26% 12%);
+  --card-foreground: hsl(240 30% 93%);
+  --card-border: hsl(240 18% 21%);
+  --popover: hsl(240 26% 12%);
+  --popover-foreground: hsl(240 30% 93%);
+  --primary: hsl(234 100% 74%);
+  --primary-foreground: hsl(240 40% 10%);
+  --secondary: hsl(240 20% 16%);
+  --secondary-foreground: hsl(240 20% 88%);
+  --muted: hsl(240 20% 16%);
+  --muted-foreground: hsl(240 12% 66%);
+  --accent: hsl(238 40% 20%);
+  --accent-foreground: hsl(234 90% 82%);
+  --info: hsl(234 100% 74%);
+  --info-foreground: hsl(240 40% 10%);
+  --destructive: hsl(347 85% 68%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(169 60% 50%);
+  --success-foreground: hsl(166 50% 94%);
+  --warning: hsl(30 92% 58%);
+  --warning-foreground: hsl(30 80% 94%);
+  --brand-yellow: hsl(44 92% 60%);
+  --brand-yellow-foreground: hsl(44 90% 8%);
+  --border: hsl(240 18% 21%);
+  --input: hsl(240 18% 24%);
+  --ring: hsl(234 100% 74%);
+  --chart-1: #7c8bff;
+  --chart-2: #a78bfa;
+  --chart-3: #34d3b8;
+  --chart-4: #fbbf24;
+  --chart-5: #fb7185;
+  --chart-6: #94a3b8;
+  --chart-7: #818cf8;
+  --chart-8: #2dd4bf;
+  --sidebar: hsl(240 30% 10%);
+  --sidebar-foreground: hsl(240 16% 84%);
+  --sidebar-primary: hsl(234 100% 74%);
+  --sidebar-primary-foreground: hsl(240 40% 10%);
+  --sidebar-accent: hsl(240 20% 16%);
+  --sidebar-accent-foreground: hsl(234 90% 82%);
+  --sidebar-border: hsl(240 18% 18%);
+  --sidebar-ring: hsl(234 100% 74%);
+
+  --panel-2: hsl(240 22% 17%);
+
+  --surface: hsl(240 32% 9%);
+  --ink: hsl(240 30% 93%);
+  --ink-soft: hsl(240 12% 68%);
+  --ink-faint: hsl(240 10% 52%);
+  --hero-grad: linear-gradient(180deg, hsl(240 30% 15%) 0%, hsl(240 32% 9%) 100%);
+  --page-grad: linear-gradient(180deg, hsl(240 32% 12%) 0%, hsl(240 32% 9%) 40%, hsl(240 30% 8.5%) 100%);
+  --primary-grad: linear-gradient(135deg, hsl(234 95% 70%) 0%, hsl(256 86% 70%) 100%);
+  --primary-grad-deep: linear-gradient(135deg, hsl(234 90% 62%) 0%, hsl(256 80% 62%) 100%);
+  --tile-a-grad: hsl(238 34% 18%);
+  --tile-b-grad: hsl(169 28% 16%);
+  --primary-soft: hsl(238 40% 20%);
+  --success-soft: hsl(169 30% 16%);
+  --warning-soft: hsl(30 32% 17%);
+  --violet: hsl(272 92% 74%);
+  --violet-soft: hsl(272 35% 20%);
+  --danger-soft: hsl(347 32% 19%);
+  --border-strong: hsl(240 18% 30%);
+  --shadow-focus: 0 0 0 3px hsl(234 100% 74% / 0.30);
+  --shadow-card:
+    0 1px 2px -1px hsl(0 0% 0% / 0.3),
+    0 8px 20px -6px hsl(0 0% 0% / 0.4),
+    0 28px 60px -24px hsl(0 0% 0% / 0.5);
+  --shadow-panel:
+    0 4px 12px -2px hsl(0 0% 0% / 0.35),
+    0 16px 40px -8px hsl(0 0% 0% / 0.5),
+    0 48px 90px -40px hsl(0 0% 0% / 0.6);
+  --shadow-cta: 0 12px 26px hsl(240 0% 0% / 0.45);
+
+  --primary-border: hsl(from hsl(234 100% 74%) h s calc(l + var(--opaque-button-border-intensity)));
+  --secondary-border: hsl(from hsl(240 20% 16%) h s calc(l + var(--opaque-button-border-intensity)));
+  --destructive-border: hsl(from hsl(347 85% 68%) h s calc(l + var(--opaque-button-border-intensity)));
+  --accent-border: hsl(from hsl(238 40% 20%) h s calc(l + var(--opaque-button-border-intensity)));
+  --muted-border: hsl(from hsl(240 20% 16%) h s calc(l + var(--opaque-button-border-intensity)));
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-card-border: var(--card-border);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-violet-soft: var(--violet-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-brand-yellow: var(--brand-yellow);
+  --color-brand-yellow-foreground: var(--brand-yellow-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* P0 布局规范令牌注册 */
+  --color-panel-2: var(--panel-2);
+  /* 方向 A 设计语言注册：bg-surface / text-ink / text-ink-soft / text-ink-faint */
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --radius-shell: var(--radius-shell);
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --shadow-card: var(--shadow-card);
+  --shadow-panel: var(--shadow-panel);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  /* 字号 token 覆盖：text-xs 由 Tailwind 默认的 12px 下调到 11px（用户要求"再小些"）。
+     全项目 268 处 text-xs 一并生效，控件文字与辅助信息（时间戳、说明、徽章）保持同档。
+     想再小一档就把两个值换成 0.625rem / 0.875rem（10px）。 */
+  --text-xs: 0.6875rem;
+  --text-xs--line-height: 0.9375rem;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+}
+
+/**
+ * Tailwind v4 的 preflight 把元素默认 border-color 从 v3 的 gray-200 改成了
+ * currentColor，不显式声明的 `border` / `border-r` 会继承文字色，边框看起来又黑又重。
+ * shadcn 官方 v4 迁移指南要求项目自带这段 base 层补回来。
+ */
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: var(--ring);
+    @supports (color: color-mix(in lab, red, red)) {
+      outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+    }
+  }
+
+  /* 细节：滚动条常驻占位——列表在「无滚动 ↔ 有滚动」切换时页面不再横向抖一下 */
+  /* 仅桌面预留滚动条槽；移动端 WebView 预留会造成左右不对称留白 */
+  @media (min-width: 1024px) { html { scrollbar-gutter: stable; } }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    /* 细节：中文正文抗锯齿 + 优化字形渲染（标点悬挂、合字），浅色下尤其明显 */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    /* 细节：页面级滚动到底不再连锁到浏览器本身（Android Chrome 的原生下拉刷新
+       会和自定义 PullToRefresh 同时触发，这里掐断链条） */
+    overscroll-behavior-y: contain;
+  }
+
+  /* 细节：表格里的金额/比例/日期统一等宽数字，纵向对齐不再歪歪扭扭 */
+  table { font-variant-numeric: tabular-nums; }
+
+  /* 控件字号兜底：全站控件统一 11px（--text-xs，与 Button/Input/NativeSelect 同档）。
+     只对「没写字号类」的原生控件生效——utilities 层的 text-sm / text-[0.8125rem] 等仍可覆盖。
+     这样 AiLab、缺口分析等页面里直接写的 <select>/<input> 也与其它下拉、输入框一致。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: var(--text-xs);
+  }
+}
+
+/**
+ * Using the elevate system.
+ * Automatic contrast adjustment.
+ *
+ * <element className="hover-elevate" />
+ * <element className="active-elevate-2" />
+ *
+ * // Using the tailwind utility when a data attribute is "on"
+ * <element className="toggle-elevate data-[state=on]:toggle-elevated" />
+ * // Or manually controlling the toggle state
+ * <element className="toggle-elevate toggle-elevated" />
+ *
+ * Elevation systems have to handle many states.
+ * - not-hovered, vs. hovered vs. active  (three mutually exclusive states)
+ * - toggled or not
+ * - focused or not (this is not handled with these utilities)
+ *
+ * Even without handling focused or not, this is six possible combinations that
+ * need to be distinguished from eachother visually.
+ */
+@layer utilities {
+  /* Hide ugly search cancel button in Chrome until we can style it properly */
+  input[type="search"]::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  /* Placeholder styling for contentEditable div */
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+
+  /* .no-default-hover-elevate/no-default-active-elevate is an escape hatch so consumers of
+   * buttons/badges can remove the automatic brightness adjustment on interactions
+   * and program their own. */
+  .no-default-hover-elevate {}
+  .no-default-active-elevate {}
+
+
+  /**
+   * Toggleable backgrounds go behind the content. Hoverable/active goes on top.
+   * This way they can stack/compound. Both will overlap the parent's borders!
+   * So borders will be automatically adjusted both on toggle, and hover/active,
+   * and they will be compounded.
+   */
+  .toggle-elevate::before,
+  .toggle-elevate-2::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: -1;
+    /* sits behind content but above backdrop */
+  }
+
+  .toggle-elevate.toggle-elevated::before {
+    background-color: var(--elevate-2);
+  }
+
+  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
+  .border.toggle-elevate::before {
+    inset: -1px;
+  }
+
+  /* Does not work on elements with overflow:hidden!
+   * Wrap in :where() to zero out specificity so Tailwind position utilities (absolute/fixed/sticky) can override */
+  :where(.hover-elevate:not(.no-default-hover-elevate)),
+  :where(.active-elevate:not(.no-default-hover-elevate)),
+  :where(.hover-elevate-2:not(.no-default-hover-elevate)),
+  :where(.active-elevate-2:not(.no-default-hover-elevate)) {
+    position: relative;
+    z-index: 0;
+  }
+
+  .hover-elevate:not(.no-default-hover-elevate)::after,
+  .active-elevate:not(.no-default-hover-elevate)::after,
+  .hover-elevate-2:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:not(.no-default-hover-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    /*border-radius: inherit;   match rounded corners */
+    border-radius: inherit;
+    z-index: 999;
+    /* sits in front of content */
+  }
+
+  .hover-elevate:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-1);
+  }
+
+  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+
+  /* If there's a 1px border, adjust the inset so that it covers that parent's border */
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate-2:not(.no-active-interaction-elevate)::after {
+    inset: -1px;
+  }
+
+  /* ---- 签名元素：等宽数字（规范：西文数字走 Inter / SF Pro / Roboto + tabular-nums） ---- */
+  .actuarial-num {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* 液态玻璃顶部栏（桌面端）：半透明 + 背景模糊，内容滚动时悬浮其上 */
+.glass-topbar {
+  background-color: color-mix(in oklab, var(--background) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 1px 0 0 color-mix(in oklab, white 30%, transparent);
+}
+.dark .glass-topbar {
+  background-color: color-mix(in oklab, var(--background) 78%, transparent);
+  box-shadow: 0 1px 0 0 color-mix(in oklab, white 6%, transparent);
+}
+@media (max-width: 1023px) {
+  .glass-topbar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--background);
+  }
+}
+
+/* 液态玻璃卡片：半透明 + 背景模糊 + 顶部高光 + 柔和阴影（重构后的默认卡片质感）。
+   仅用于内容卡片（Dashboard/列表等），弹窗/菜单/面包屑必须保持不透明，勿加此类。 */
+.glass-card {
+  background-color: color-mix(in oklab, var(--card) 72%, transparent);
+  border-color: color-mix(in oklab, var(--card-border) 75%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, white 35%, transparent),
+    0 1px 2px -1px hsl(222 20% 0% / 0.04),
+    0 4px 16px -4px hsl(222 20% 0% / 0.08);
+  backdrop-filter: blur(14px) saturate(1.45);
+  -webkit-backdrop-filter: blur(14px) saturate(1.45);
+}
+.dark .glass-card {
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, white 8%, transparent),
+    0 1px 2px -1px hsl(0 0% 0% / 0.3),
+    0 4px 18px -4px hsl(0 0% 0% / 0.45);
+}
+/* 移动端 Android WebView 的 backdrop-filter 支持有限，降级为纯半透明（不模糊），
+   保证视觉不劣化且不拖性能 */
+@media (max-width: 1023px) {
+  .glass-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: color-mix(in oklab, var(--card) 92%, transparent);
+  }
+}
+
+/* 表格横向滚动容器：所有表格的父容器统一加此类。
+   自带 overflow-x + 细滚动条 + min-width:0，窄屏下横向滑动而不撑破布局。
+   用法：<div className="table-scroll"> / <CardContent className="table-scroll p-0"> */
+.table-scroll {  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  /* 用 muted-foreground 而不是 border：亮色下 border(88%) 贴白底、暗色下(19%) 贴黑底都几乎看不见 */
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
+}
+.table-scroll::-webkit-scrollbar { height: 6px; }
+.table-scroll::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted-foreground) 45%, transparent); border-radius: 3px; }
+.table-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* 按钮按压缩反馈 */
+@media (max-width: 768px) {
+  button:active { transform: scale(0.98); }
+  table tbody tr:active { background: var(--muted); }
+}
+
+/* 手机端表格优化 */
+@media (max-width: 768px) {
+  table { font-size: 0.8125rem; }
+  table th, table td { padding: 8px 10px; }
+  .card { border-radius: 12px; }
+}
+
+/* 数字输入框去掉上下箭头 */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+/* 手机端组件微调 */
+@media (max-width: 768px) {
+  .card, [data-slot=card] { border-radius: 12px; }
+  .card [data-slot=card-content], [data-slot=card-content] { padding: 12px; }
+  .badge { font-size: 0.6875rem; padding: 2px 8px; }
+  h1 { font-size: 20px !important; }
+  h2 { font-size: 17px !important; }
+  h3 { font-size: 15px !important; }
+}
+
+/* 全局选中文字 */
+::selection { background: color-mix(in oklab, var(--primary) 20%, transparent); }
+
+/* === 液态玻璃（弹窗 / 底部菜单 / 浮层统一质感） ===
+   底色必须从 --popover 派生：写死白色在暗色主题下是「浅字白玻璃」不可读。
+   高光/暗影用 inset 双描边模拟玻璃厚度；@supports 兜底：不支持
+   backdrop-filter 的 APP webview 退回实色 popover，保证可读性优先。 */
+.glass-panel {
+  background: color-mix(in oklab, var(--popover) 86%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 color-mix(in oklab, #ffffff 14%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, #000000 5%, transparent);
+}
+.dark .glass-panel {
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 color-mix(in oklab, #ffffff 8%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, #000000 22%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel { background: var(--popover); }
+}
+
+/* === 实色面板（弹窗 / 菜单 / 面包屑抽屉等浮层：背景必须不透明，遮罩可半透明） ===
+   与 glass-panel 同构的阴影/描边，但底色 100% 实色 —— 满足
+   「弹窗内容背景不透明、玻璃只做内容卡片与顶栏」的全局约束。 */
+.solid-panel {
+  background: var(--popover);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 color-mix(in oklab, #ffffff 14%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, #000000 5%, transparent);
+}
+.dark .solid-panel {
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 color-mix(in oklab, #ffffff 8%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, #000000 22%, transparent);
+}
+
+
+/* 全局滚动条 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted-foreground) 45%, transparent); border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* 链接点击 */
+a { -webkit-tap-highlight-color: transparent; }
+
+/* === APP 兼容性（显示 / 操作） === */
+html {
+  /* 部分 APP webview 会按系统字号设置放大网页文字，锁死 100% */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* 主题存在 SQLite，JS 起来之前先用系统配色画布底，避免深色用户启动瞬间闪白。
+     纯 CSS，不承载任何数据；应用启动后由 lib/theme.ts 写行内 color-scheme 接管。 */
+  color-scheme: light dark;
+}
+/* 双击不再触发浏览器级缩放（消除点按 300ms 延迟 / 双击缩放误触） */
+button, [role='button'], a, input, select, textarea, label {
+  touch-action: manipulation;
+}
+/* 弹窗/浮层内的滚动到头不带动页面（iOS 橡皮筋链式滚动） */
+.glass-panel, [data-slot='dialog-content'], [data-slot='alert-dialog-content'] {
+  overscroll-behavior: contain;
+}
+
+/* === 刘海屏安全区 === */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-left { padding-left: env(safe-area-inset-left); }
+.safe-right { padding-right: env(safe-area-inset-right); }
+
+/* === toast 定位修正（sonner 2.0.8） ===
+   移动端 sonner 给 [data-sonner-toaster] 硬编码了 width:100%，同时又设了
+   left/right 两个边距 —— 宽度被 fixed 成 100vw，容器整体向右溢出 left 那么多，
+   于是 toast 看着不在屏幕正中。这里让宽度回到 auto，由 left/right 夹出可用宽度。 */
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-x-position='center'] { width: auto !important; }
+}
+
+/* === 动效优化 === */
+
+/* 页面进入（改由 framer-motion 在 Layout 接管路由过渡，此处保留语义注释） */
+
+/* 卡片 hover */
+@media (hover: hover) { .card, [data-slot=card] { transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; } .card:hover, [data-slot=card]:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); } }
+/* 细节：暗色下黑色阴影不可见，hover 反馈改为描边微微提亮 */
+@media (hover: hover) {
+  .dark .card:hover, .dark [data-slot=card]:hover {
+    border-color: color-mix(in oklab, var(--border) 50%, var(--foreground));
+  }
+}
+
+/* 抽屉滑入 */
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+
+/* Toast 弹出 */
+@keyframes toast-up { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* 列表项进入 */
+@keyframes list-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+/* 减少动效 */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* === P3 统一卡片网格：内容密度分级响应式（1 → 2 → 3 → 4 列） ===
+   话术等文字密集卡片用 .grid-cards（封顶 3 列）；素材/海报类用 .grid-cards-wide（封顶 4 列）。 */
+.grid-cards {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+.grid-cards-wide {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+@media (min-width: 640px) {
+  .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-cards-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-cards-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .grid-cards-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* === 手机端触控与视觉统一 === */
+@media (max-width: 768px) {
+  /* 触控兜底对齐 h-9（36px）全局基线：手机与 PC 的按钮 / TAB / 下拉同一高度，不再「手机上大一圈」。
+     曾用 44px 一刀切，结果 TAB、导出按钮、标签胶囊全被撑高 8px、与同排 36px 输入框错位（正是当年
+     筛选工具条单独改回 36px 的同一理由），现把同一步推广到全站。36px + 周边间距触摸精度足够。 */
+  button, [role=button], a { min-height: 2.25rem; min-width: 2.25rem; }
+
+  input, textarea, select { font-size: 16px !important; }
+
+  /* 下拉框：全局与桌面端口径统一为 var(--text-xs)。原生下拉弹出的是系统选择器，
+     不会触发 iOS 聚焦缩放，所以豁免这条没有副作用。
+     筛选区下拉也走这一档（与按钮、输入框同字号），不再单独降档。 */
+  select { font-size: var(--text-xs) !important; }
+
+  /* 筛选区与翻页条输入框：与按钮、下拉同一档（豁免上面的 16px 防缩放规则）。
+     代价：iOS 聚焦这两处的 input 时页面会自动放大。 */
+  [data-slot='filter-bar'] input,
+  [data-slot='pagination'] input { font-size: var(--text-xs) !important; }
+
+  /* 小方块控件（开关/复选/单选）豁免触控兜底：它们是固定 h/w 的小控件，
+     被撑成 36×36 会变形（开关变圆圈、复选框巨大）。触摸目标由外层 label/行容器承担。 */
+  button[role='switch'], [data-slot='switch'],
+  button[role='checkbox'], [data-slot='checkbox'],
+  button[role='radio'], [data-slot='radio-group-item'] { min-height: 0 !important; min-width: 0 !important; }
+
+  /* 小图标按钮（size-5/6/7、h-5/6/7 的裸 button，如话术复制、筛选胶囊清除）同样豁免：
+     它们长在 h-9 芯片/卡片行内，被撑到 36px 会顶破容器（与开关变形同族问题）。
+     图标本身有留白 + 容器承担触摸目标，可用性不受影响。 */
+  button.size-5, button.size-6, button.size-7,
+  button.h-5, button.h-6, button.h-7 { min-height: 0 !important; min-width: 0 !important; }
+
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  ::-webkit-scrollbar-thumb { background: transparent; }
+}
+
+/* 下拉刷新 */
+.pull-refresh-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.pull-refresh-indicator .spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* === 链接下划线动画 === */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1.5px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.25s ease;
+}
+.link-underline:hover { background-size: 100% 1.5px; }
+
+/* === 点击波纹 === */
+.ripple-dot {
+  background: currentColor;
+  opacity: 0.22;
+  transform: scale(0);
+  animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple {
+  to { transform: scale(1); opacity: 0; }
+}
+
+/* === 滚动进入（reveal） === */
+.reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* === 触摸与焦点增强 === */
+button, [role="button"], a, label, .tap {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(.allow-select), [role="button"]:not(.allow-select) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+img { -webkit-user-drag: none; }
+:where(a, [role="button"], .tap, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+body { transition: background-color 0.2s ease, color 0.2s ease; }
+@media (hover: hover) {
+  .card:active, [data-slot="card"]:active { transform: translateY(0) scale(0.995); }
+}

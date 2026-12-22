@@ -1,0 +1,427 @@
+use std::fs;
+use std::path::PathBuf;
+#[cfg(not(mobile))]
+use tauri::{
+    menu::{MenuBuilder, MenuItemBuilder},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+};
+use tauri::{AppHandle, Emitter, Manager};
+
+const DB_FILE: &str = "uw-assistant.db";
+
+/// 数据库文件位置：应用数据目录/uw-assistant.db（桌面与安卓各自对应系统目录）
+fn db_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join(DB_FILE))
+}
+
+/// 读取 SQLite 文件（Base64 传输，首次运行返回 null）
+#[tauri::command]
+fn db_read(app: AppHandle) -> Result<Option<String>, String> {
+    let path = db_path(&app)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    use base64::Engine;
+    Ok(Some(base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+/// 写入 SQLite 文件（先写临时文件再原子替换，避免中断导致损坏）
+#[tauri::command]
+fn db_write(app: AppHandle, data: String) -> Result<(), String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data)
+        .map_err(|e| e.to_string())?;
+    let path = db_path(&app)?;
+    let tmp = path.with_extension("db.tmp");
+    fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn db_delete(app: AppHandle) -> Result<(), String> {
+    let path = db_path(&app)?;
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn db_path_str(app: AppHandle) -> Result<String, String> {
+    Ok(db_path(&app)?.to_string_lossy().to_string())
+}
+
+/// 具名副本的文件名白名单：只认 `uw-assistant` 前缀的同类文件，禁止任何路径分隔符，
+/// 避免前端把名字拼成 `../../xxx` 写到任意位置（恢复前的 .bak 走的就是这条路）。
+fn safe_named_file(name: &str) -> Result<String, String> {
+    if name.is_empty() || name.len() > 64 {
+        return Err("非法文件名".into());
+    }
+    if !name.starts_with("uw-assistant") {
+        return Err("文件名必须以 uw-assistant 开头".into());
+    }
+    if name.contains("..") || name.contains('/') || name.contains('\\') || name.contains('\0') {
+        return Err("文件名不允许包含路径分隔符".into());
+    }
+    if !name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')) {
+        return Err("文件名含非法字符".into());
+    }
+    Ok(name.to_string())
+}
+
+fn named_db_path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+    let name = safe_named_file(name)?;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join(name))
+}
+
+/// 读取具名副本（不存在返回 null）——恢复失败后用它把 .bak 读回来回滚
+#[tauri::command]
+fn db_named_read(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    let path = named_db_path(&app, &name)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    use base64::Engine;
+    Ok(Some(base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+/// 写入具名副本（先写临时文件再原子替换）
+#[tauri::command]
+fn db_named_write(app: AppHandle, name: String, data: String) -> Result<(), String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data)
+        .map_err(|e| e.to_string())?;
+    let path = named_db_path(&app, &name)?;
+    let tmp = path.with_extension("bak.tmp");
+    fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn db_named_delete(app: AppHandle, name: String) -> Result<(), String> {
+    let path = named_db_path(&app, &name)?;
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn db_named_path(app: AppHandle, name: String) -> Result<String, String> {
+    Ok(named_db_path(&app, &name)?.to_string_lossy().to_string())
+}
+
+/// 导出文件的默认保存位置：<下载目录>/<文件名>
+///
+/// 前端用它拼「另存为」对话框的 defaultPath —— 路径拼接必须在 Rust 侧做，
+/// Windows 的原生对话框只认反斜杠路径，前端用模板字符串拼很容易拼出 `/` 开头被拒绝的路径。
+#[tauri::command]
+fn default_save_path(app: AppHandle, filename: String) -> Result<String, String> {
+    let dir = save_dir(&app)?;
+    Ok(dir.join(filename).to_string_lossy().to_string())
+}
+
+/// 导出文件的目标目录：下载目录优先，取不到退回桌面（移动端退回公共目录）
+fn save_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    // Android/iOS 上没有「下载目录」概念，公共目录下的 app 专属区才是可写且免权限的
+    #[cfg(target_os = "android")]
+    let dir = app.path().public_dir().map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "android"))]
+    let dir = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().desktop_dir())
+        .map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+/// 把导出内容写到用户选定的路径（Base64 传输，返回最终路径）
+///
+/// 为什么走 Base64 而不是 Vec<u8>：Tauri IPC 的载荷是 JSON，Vec<u8> 会被序列化成
+/// 几十万个数字元素的数组（xlsx 几百 KB → 上百万元素），解析比写盘还慢。
+#[tauri::command]
+fn save_binary_file(path: String, data: String) -> Result<String, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data)
+        .map_err(|e| e.to_string())?;
+    let target = PathBuf::from(&path);
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/// 应用内更新：把 GitHub Release 的 APK 流式下载到应用缓存目录，带进度事件与 SHA-256 校验。
+/// 错误信息直接给用户看，因此文案保持可读中文。
+#[tauri::command]
+async fn download_update(
+    app: AppHandle,
+    url: String,
+    sha256: Option<String>,
+) -> Result<String, String> {
+    use futures_util::StreamExt;
+    use sha2::{Digest, Sha256};
+    use std::io::Write;
+    use std::time::{Duration, Instant};
+
+    if !url.starts_with("https://") {
+        return Err("更新地址必须使用 HTTPS".into());
+    }
+
+    let client = reqwest::Client::builder()
+        .user_agent("BaoJian-Updater/1.0")
+        .connect_timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(300))
+        .build()
+        .map_err(|e| format!("初始化下载失败：{e}"))?;
+
+    let resp = client
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("连接更新服务器失败：{e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("下载失败（HTTP {}）", resp.status().as_u16()));
+    }
+
+    let total = resp.content_length().unwrap_or(0);
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("updates");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("baojian-update.apk");
+    let mut file = fs::File::create(&path).map_err(|e| format!("创建安装包文件失败：{e}"))?;
+
+    let mut hasher = Sha256::new();
+    let mut downloaded: u64 = 0;
+    let mut last_emit = Instant::now();
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(|e| format!("下载中断：{e}"))?;
+        file.write_all(&bytes).map_err(|e| e.to_string())?;
+        hasher.update(&bytes);
+        downloaded += bytes.len() as u64;
+        if last_emit.elapsed().as_millis() >= 120 {
+            last_emit = Instant::now();
+            let _ = app.emit(
+                "update-progress",
+                serde_json::json!({ "downloaded": downloaded, "total": total }),
+            );
+        }
+    }
+    file.flush().map_err(|e| e.to_string())?;
+    let _ = app.emit(
+        "update-progress",
+        serde_json::json!({ "downloaded": downloaded, "total": total }),
+    );
+
+    if let Some(expected) = sha256 {
+        let expected = expected
+            .trim()
+            .trim_start_matches("sha256:")
+            .to_lowercase();
+        if !expected.is_empty() {
+            let actual: String = hasher
+                .finalize()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            if actual != expected {
+                let _ = fs::remove_file(&path);
+                return Err("安装包校验失败，请返回重试".into());
+            }
+        }
+    }
+
+    Ok(path.to_string_lossy().to_string())
+}
+
+/// 调起系统安装器：Android 走原生 ApkInstallerPlugin（FileProvider + 未知来源授权引导），
+/// 桌面端直接交给系统打开安装包。
+#[tauri::command]
+fn install_update_apk(app: AppHandle, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let handle = app
+            .try_state::<AndroidInstallerHandle>()
+            .ok_or_else(|| "安装组件未就绪".to_string())?;
+        match handle.0.run_mobile_plugin::<serde_json::Value>(
+            "install",
+            serde_json::json!({ "path": path }),
+        ) {
+            Ok(_) => Ok(()),
+            Err(e) => {
+                let msg = e.to_string();
+                if msg.contains("permission_required") {
+                    Err("permission_required".into())
+                } else {
+                    Err(msg)
+                }
+            }
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener()
+            .open_path(path, None::<&str>)
+            .map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(target_os = "android")]
+struct AndroidInstallerHandle(tauri::plugin::PluginHandle<tauri::Wry>);
+
+/// Android 本地安装插件：只做命令转发，前端通过 install_update_apk 调用，避免暴露额外插件 ACL。
+#[cfg(target_os = "android")]
+fn apk_installer_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::<tauri::Wry>::new("apk-installer")
+        .setup(|app, api| {
+            let handle = api.register_android_plugin(
+                "com.zptheme.uw_assistant",
+                "ApkInstallerPlugin",
+            )?;
+            app.manage(AndroidInstallerHandle(handle));
+            Ok(())
+        })
+        .build()
+}
+
+/// 桌面端任务栏（通知区）常驻图标
+///
+/// 为什么需要它：窗口最小化/被别的窗口盖住时，代理人找不到应用就以为「没启动」；
+/// 有托盘图标后一眼能看出程序在跑，点一下就能把窗口叫回来。
+/// 菜单只给两件事：显示窗口、退出程序 —— 不做「关闭最小化到托盘」，
+/// 因为本项目没有 single-instance 插件，窗口藏起来后用户再点快捷方式会起第二个实例，
+/// 两个实例同时读写同一个 SQLite 文件风险太大。
+#[cfg(not(mobile))]
+fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let show = MenuItemBuilder::with_id("show", "显示窗口").build(app)?;
+    let quit = MenuItemBuilder::with_id("quit", "退出程序").build(app)?;
+    let menu = MenuBuilder::new(app).items(&[&show, &quit]).build()?;
+
+    let mut tray = TrayIconBuilder::with_id("main-tray")
+        .tooltip("智能核保系统")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "show" => focus_window(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            // 左键单击 = 把窗口叫回前台；右键交给菜单
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                focus_window(tray.app_handle());
+            }
+        });
+
+    if let Some(icon) = app.default_window_icon().cloned() {
+        tray = tray.icon(icon);
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+/// 把主窗口叫回前台：先还原（最小化时）再置焦点
+#[cfg(not(mobile))]
+fn focus_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
+}
+
+/// 桌面端把 panic 写进临时目录的日志文件
+///
+/// 桌面应用没有控制台，Rust panic 的默认输出没人看得见 —— 上一版因为 opener 插件配置
+/// 字段不被识别，启动时直接 panic 退出，表现就是「双击没反应、进程消失」。
+/// 有了这个钩子，下次再启动失败至少有一份 `智能核保系统-启动错误.log` 可查。
+#[cfg(not(mobile))]
+fn install_panic_log() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let path = std::env::temp_dir().join("智能核保系统-启动错误.log");
+        let _ = fs::write(
+            &path,
+            format!(
+                "{}\n时间：{}\n",
+                info,
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs().to_string())
+                    .unwrap_or_default()
+            ),
+        );
+        default_hook(info);
+    }));
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    #[cfg(not(mobile))]
+    install_panic_log();
+
+    let mut builder = tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
+        // 原生剪贴板：WebView 里的 navigator.clipboard 在部分 Android/iOS 内核上不可用或被拒，
+        // 走系统剪贴板才稳。前端 lib/clipboard.ts 优先尝试它，失败再退回 Web 两条链路。
+        .plugin(tauri_plugin_clipboard_manager::init())
+        // 原生「另存为」对话框：导出 CSV/Excel/PDF/PNG 时用它取保存路径
+        .plugin(tauri_plugin_dialog::init())
+        // 用系统浏览器打开外部链接（官网）：WebView 内的 <a target="_blank"> 在桌面端点了没反应
+        .plugin(tauri_plugin_opener::init());
+
+    #[cfg(target_os = "android")]
+    {
+        builder = builder.plugin(apk_installer_plugin());
+    }
+
+    builder
+        .invoke_handler(tauri::generate_handler![
+            db_read,
+            db_write,
+            db_delete,
+            db_path_str,
+            db_named_read,
+            db_named_write,
+            db_named_delete,
+            db_named_path,
+            default_save_path,
+            save_binary_file,
+            download_update,
+            install_update_apk
+        ])
+        .setup(|_app| {
+            // 托盘图标只做展示与拉回窗口，失败不影响主流程（不至于因为图标问题开不了应用）
+            // 移动端没有托盘：用 _app 前缀避免 `unused variable` 警告，桌面端照常取 handle
+            #[cfg(not(mobile))]
+            if let Err(e) = setup_tray(_app.handle()) {
+                eprintln!("托盘图标创建失败：{e}");
+            }
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

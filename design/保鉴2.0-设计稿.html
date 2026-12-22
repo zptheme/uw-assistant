@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>保鉴 2.0 · 移动端页面布局与图标设计稿</title>
+<style>
+:root{
+  --primary:#5B6CFF; --primary-2:#8B5CF6; --primary-deep:#4338CA;
+  --grad:linear-gradient(135deg,#5B6CFF 0%,#7C5BFF 55%,#8B5CF6 100%);
+  --grad-soft:linear-gradient(180deg,#ECE9FF 0%,#F4EFFF 42%,#FFF7FB 100%);
+  --lav:#EFEDFF; --lav-2:#E4E0FF;
+  --mint:#22C7A9; --mint-soft:#E2F8F3;
+  --amber:#FF9F43; --amber-soft:#FFF1E0;
+  --rose:#FF5C7A; --rose-soft:#FFE8EE;
+  --ink:#1E1B4B; --ink-2:#4A4878; --ink-3:#8385AE; --line:#E6E4F7;
+  --surface:#FFFFFF; --bg:#F6F5FC;
+  --r-xl:28px; --r-lg:22px; --r-md:16px; --r-sm:12px;
+  --sh-card:0 8px 24px rgba(91,108,255,.10), 0 1px 0 rgba(255,255,255,.8) inset;
+  --sh-cta:0 12px 26px rgba(91,108,255,.34);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px 96px}
+/* ── 顶部 Hero ── */
+.hero{position:relative;overflow:hidden;padding:64px 28px 56px;background:radial-gradient(1200px 500px at 12% -10%,#DCD8FF 0%,transparent 60%),radial-gradient(900px 420px at 92% 0%,#FFE3F1 0%,transparent 55%),linear-gradient(180deg,#F1EFFF 0%,#FAF8FF 100%);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:36px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:44px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.hero h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:14px 0 0;max-width:620px;font-size:15px;line-height:1.75;color:var(--ink-2)}
+.hero .meta{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+.hero .tag{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.78);border:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+.hero .tag b{color:var(--primary);font-weight:700;margin-right:4px}
+.mascot-wrap{flex:0 0 auto;width:190px;height:190px;display:grid;place-items:center;background:rgba(255,255,255,.7);border-radius:50%;box-shadow:0 20px 50px rgba(91,108,255,.22),0 0 0 10px rgba(255,255,255,.45)}
+/* ── 章节 ── */
+section{margin-top:56px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+.sec-head .no{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--primary);background:var(--lav);border-radius:8px;padding:3px 8px}
+.sec-head h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.sec-head p{margin:0;color:var(--ink-3);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:22px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+h3.mini{margin:0 0 10px;font-size:14px;letter-spacing:.01em;color:var(--ink-2)}
+/* ── 设计方向 ── */
+.dir{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.dir .d{padding:18px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);box-shadow:var(--sh-card)}
+.dir .d b{display:block;font-size:15px;margin-bottom:6px}
+.dir .d span{font-size:12.5px;line-height:1.65;color:var(--ink-3)}
+.dir .d .ic{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--lav);color:var(--primary);margin-bottom:12px}
+/* ── 色彩 ── */
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.sw{border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line);background:#fff}
+.sw .chip{height:74px;display:flex;align-items:flex-end;padding:10px;font-size:11.5px;font-weight:700;letter-spacing:.04em}
+.sw .info{padding:10px 12px}
+.sw .info b{display:block;font-size:13px}
+.sw .info span{font-size:11.5px;color:var(--ink-3);font-family:ui-monospace,Menlo,Consolas,monospace}
+.scale-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.scale-item{flex:1 1 180px;padding:14px 16px;border-radius:var(--r-md);border:1px dashed var(--lav-2);background:#FBFAFF}
+.scale-item .big{font-weight:800;font-size:26px;letter-spacing:-.01em}
+.scale-item .mid{font-weight:700;font-size:17px}
+.scale-item .sm{font-size:13px;color:var(--ink-2)}
+.scale-item .tiny{font-size:11.5px;color:var(--ink-3)}
+.scale-item i{display:block;font-style:normal;font-size:11px;color:var(--ink-3);margin-bottom:6px;font-family:ui-monospace,Menlo,monospace}
+/* ── 图标格 ── */
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.icell{border:1px solid var(--line);border-radius:var(--r-md);background:#fff;padding:14px 8px 12px;text-align:center}
+.icell .box{width:52px;height:52px;margin:0 auto 8px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(180deg,#F3F1FF,#EAE7FF);color:var(--primary)}
+.icell.on .box{background:var(--grad);color:#fff;box-shadow:var(--sh-cta)}
+.icell .nm{font-size:12.5px;font-weight:600}
+.icell .py{font-size:10.5px;color:var(--ink-3);font-family:ui-monospace,Menlo,monospace;margin-top:2px}
+.icell svg{width:24px;height:24px}
+.tab-icon-big{display:flex;gap:16px;align-items:center;margin-top:16px;padding:16px;border-radius:var(--r-lg);background:linear-gradient(180deg,#F5F3FF,#EEECFF);border:1px solid var(--lav-2)}
+.tab-icon-big .ti{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-3)}
+.tab-icon-big .ti .b{width:56px;height:56px;border-radius:20px;display:grid;place-items:center;background:var(--grad);color:#fff;box-shadow:var(--sh-cta)}
+.tab-icon-big .ti svg{width:26px;height:26px}
+.tab-icon-big .desc{flex:1;min-width:200px;font-size:12.5px;line-height:1.7;color:var(--ink-2)}
+/* ── 手机线框 ── */
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:30px 22px}
+.wf-card{display:flex;flex-direction:column;align-items:center}
+.wf-title{width:100%;max-width:320px;display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.wf-title b{font-size:15px}
+.wf-title span{font-size:11.5px;color:var(--ink-3);font-family:ui-monospace,Menlo,monospace}
+.wf{position:relative;width:320px;height:664px;border-radius:44px;background:var(--grad-soft);box-shadow:0 0 0 9px #fff,0 0 0 10px #E2E0F6,0 26px 50px rgba(75,80,160,.20);overflow:hidden;display:flex;flex-direction:column}
+.wf::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 160px at 85% -4%,rgba(139,92,246,.20),transparent 70%),radial-gradient(220px 140px at 0% 4%,rgba(91,108,255,.14),transparent 70%);pointer-events:none}
+.status{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:11px;font-weight:700;color:var(--ink-2);position:relative;z-index:2}
+.status .dots{display:flex;gap:3px;align-items:center}
+.status .dots i{width:5px;height:5px;border-radius:50%;background:var(--ink-2)}
+.status .batt{width:18px;height:9px;border:1.4px solid var(--ink-2);border-radius:3px;position:relative}
+.status .batt::after{content:"";position:absolute;inset:1.5px;right:5px;border-radius:1px;background:var(--ink-2)}
+.wf-head{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:2px 16px 6px;min-height:40px}
+.wf-head .left{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800}
+.wf-head .left .back{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 2px 8px rgba(91,108,255,.12)}
+.wf-head .right{display:flex;gap:6px;align-items:center}
+.wf-head .rb{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 2px 8px rgba(91,108,255,.12);position:relative;color:var(--ink-2)}
+.wf-head .rb svg{width:16px;height:16px}
+.wf-head .rb .dot{position:absolute;top:3px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--rose);border:1.5px solid #fff}
+.wf-body{position:relative;z-index:2;flex:1;overflow:hidden;padding:6px 16px 96px;display:flex;flex-direction:column;gap:10px}
+.wf-body.nopad{padding-bottom:10px}
+.wf-tab{position:absolute;left:14px;right:14px;bottom:12px;height:62px;border-radius:31px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(75,80,160,.18),0 0 0 1px rgba(230,228,247,.9);display:flex;align-items:center;justify-content:space-around;z-index:5;padding:0 8px}
+.wf-tab .t{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;color:var(--ink-3);font-weight:600;flex:1}
+.wf-tab .t svg{width:21px;height:21px;stroke-width:1.8}
+.wf-tab .t.on{color:var(--primary)}
+.wf-tab .t.on .tb{background:var(--lav);border-radius:12px;width:46px;height:28px;display:grid;place-items:center}
+.wf-tab .t.ask{color:#fff}
+.wf-tab .t.ask .tb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--grad);box-shadow:var(--sh-cta);margin-top:-24px;border:3px solid #fff}
+.wf-tab .t.ask svg{width:22px;height:22px}
+.wf-tab .t.ask span{color:var(--primary);font-size:9.5px;margin-top:1px}
+/* 线框内通用块 */
+.wf-card{border-radius:var(--r-lg);background:rgba(255,255,255,.93);box-shadow:var(--sh-card);padding:12px 13px}
+.wf-card.tint{background:rgba(255,255,255,.72)}
+.wf-card.grad{background:var(--grad);color:#fff;box-shadow:var(--sh-cta)}
+.wf-card.plain{box-shadow:none;background:rgba(255,255,255,.55);border:1px dashed var(--lav-2)}
+.wf-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.wf-h b{font-size:12.5px;font-weight:800}
+.wf-h span{font-size:10.5px;color:var(--ink-3)}
+.wf-greet{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
+.wf-greet .hi{font-size:10.5px;color:var(--ink-3);font-weight:600}
+.wf-greet .nm{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin-top:2px}
+.wf-greet .sub{font-size:11px;color:var(--ink-2);margin-top:6px}
+.wf-robot{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#E8E5FF 70%);box-shadow:0 10px 22px rgba(91,108,255,.22),0 0 0 4px rgba(255,255,255,.6);display:grid;place-items:center;flex:0 0 auto}
+.wf-robot svg{width:56px;height:56px}
+.hero-todo{display:flex;align-items:center;gap:12px}
+.ring{width:62px;height:62px;flex:0 0 auto;position:relative}
+.ring svg{width:62px;height:62px;transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:800}
+.hero-todo .l b{font-size:13px;display:block}
+.hero-todo .l p{margin:3px 0 0;font-size:10.5px;line-height:1.5;color:rgba(255,255,255,.86)}
+.hero-todo .go{margin-left:auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.pills{display:flex;gap:8px}
+.pill{flex:1;height:44px;border-radius:16px;background:rgba(255,255,255,.9);box-shadow:var(--sh-card);display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink-2)}
+.pill svg{width:16px;height:16px;color:var(--primary)}
+.pill.primary{background:var(--grad);color:#fff;box-shadow:var(--sh-cta)}
+.pill.primary svg{color:#fff}
+.bar{height:6px;border-radius:6px;background:var(--lav);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--grad)}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F0EEFB}
+.row:first-of-type{border-top:0}
+.av{width:38px;height:38px;border-radius:50%;background:var(--lav);color:var(--primary);display:grid;place-items:center;font-weight:800;font-size:14px;flex:0 0 auto}
+.av.mint{background:var(--mint-soft);color:var(--mint)}
+.av.amber{background:var(--amber-soft);color:var(--amber)}
+.av.rose{background:var(--rose-soft);color:var(--rose)}
+.row .m{flex:1;min-width:0}
+.row .m b{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m span{display:block;font-size:10px;color:var(--ink-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .r{font-size:10px;color:var(--ink-3);text-align:right;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-size:9.5px;font-weight:800}
+.b-mint{background:var(--mint-soft);color:#0FA88D}
+.b-amber{background:var(--amber-soft);color:#D97706}
+.b-rose{background:var(--rose-soft);color:#E11D48}
+.b-lav{background:var(--lav);color:var(--primary)}
+.b-gray{background:#EEF0F7;color:#6B6E8C}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:28px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.9);border:1px solid var(--line);font-size:10.5px;font-weight:600;color:var(--ink-2);display:inline-flex;align-items:center}
+.chip.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(91,108,255,.28)}
+.cta{height:48px;border-radius:24px;background:var(--grad);color:#fff;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--sh-cta)}
+.cta svg{width:17px;height:17px}
+.dock{position:absolute;left:14px;right:14px;bottom:12px;z-index:5}
+.dock .cta{width:100%;margin-bottom:8px}
+.askbar{height:48px;border-radius:24px;background:rgba(255,255,255,.95);box-shadow:0 10px 26px rgba(75,80,160,.18),0 0 0 1px var(--line);display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;font-size:11.5px;color:var(--ink-3)}
+.askbar .sp{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.askbar .send{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:var(--sh-cta)}
+.askbar svg{width:16px;height:16px}
+.tabs2{display:flex;background:rgba(255,255,255,.7);border-radius:999px;padding:3px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 0 0 1px var(--line)}
+.tabs2 span{flex:1;height:30px;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink-3)}
+.tabs2 span.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(75,80,160,.14)}
+.field{height:40px;border-radius:14px;background:rgba(255,255,255,.9);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font-size:11.5px;color:var(--ink-3);gap:8px}
+.field.focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(91,108,255,.14)}
+.field svg{width:15px;height:15px;color:var(--ink-3)}
+.step{display:flex;align-items:center;gap:6px}
+.step .s{flex:1;display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--ink-3)}
+.step .s i{width:18px;height:18px;border-radius:50%;background:#E9E7F8;display:grid;place-items:center;font-size:9.5px;font-style:normal;color:var(--ink-3)}
+.step .s.on{color:var(--primary)}
+.step .s.on i{background:var(--grad);color:#fff}
+.step .ln{flex:1;height:1.5px;background:#E2E0F2;border-radius:2px}
+.insight{display:flex;gap:8px;padding:9px 10px;border-radius:14px;background:#F5F3FF;font-size:10.5px;line-height:1.55;color:var(--ink-2)}
+.insight b{color:var(--primary)}
+.bub{max-width:80%;padding:9px 12px;border-radius:16px 16px 16px 6px;background:#fff;box-shadow:var(--sh-card);font-size:11px;line-height:1.6;color:var(--ink-2)}
+.bub.me{align-self:flex-end;border-radius:16px 16px 6px 16px;background:var(--grad);color:#fff;box-shadow:var(--sh-cta)}
+.model-chips{display:flex;gap:6px;align-items:center}
+.model-chips small{font-size:9.5px;color:var(--ink-3)}
+.lbl{font-size:10.5px;color:var(--ink-3);font-weight:600;margin:0 2px 5px}
+.kv{display:grid;grid-template-columns:76px 1fr;gap:8px 10px;font-size:11px}
+.kv dt{color:var(--ink-3)}
+.kv dd{margin:0;color:var(--ink);line-height:1.5}
+.alert-bar{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:#fff;box-shadow:var(--sh-card);font-size:10.5px;color:var(--ink-2)}
+.alert-bar .w{width:22px;height:22px;border-radius:50%;background:var(--amber-soft);color:var(--amber);display:grid;place-items:center;flex:0 0 auto}
+.alert-bar .w.red{background:var(--rose-soft);color:var(--rose)}
+.alert-bar .w svg{width:12px;height:12px}
+.alert-bar b{color:var(--primary);margin-left:auto;font-size:10.5px;white-space:nowrap}
+.toggle{width:34px;height:20px;border-radius:999px;background:var(--grad);position:relative;flex:0 0 auto}
+.toggle::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(30,27,75,.25)}
+.toggle.off{background:#DDDCF0}
+.toggle.off::after{right:auto;left:2px}
+.sheet-wf{align-self:stretch;margin:0 -16px -96px;flex:1;border-radius:28px 28px 0 0;background:rgba(255,255,255,.96);box-shadow:0 -12px 36px rgba(60,60,120,.18);padding:10px 16px 18px;display:flex;flex-direction:column;gap:10px}
+.sheet-wf .handle{width:38px;height:4px;border-radius:4px;background:#D7D5EE;margin:0 auto 4px}
+.seg{display:flex;background:#EFEDFA;border-radius:999px;padding:3px}
+.seg span{flex:1;height:28px;border-radius:999px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--ink-3)}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(75,80,160,.12)}
+.glabel{font-size:10px;font-weight:800;color:var(--ink-3);padding:2px 4px 0;letter-spacing:.04em}
+.res{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px}
+.res.on{background:linear-gradient(90deg,#EEECFF,#F3F1FF)}
+.res .ri{width:32px;height:32px;border-radius:50%;background:var(--lav);color:var(--primary);display:grid;place-items:center;flex:0 0 auto}
+.res.on .ri{background:var(--grad);color:#fff}
+.res .ri svg{width:16px;height:16px}
+.res .m{flex:1;min-width:0}
+.res .m b{display:block;font-size:11.5px}
+.res .m span{display:block;font-size:10px;color:var(--ink-3);margin-top:1px}
+.res em{font-style:normal;color:var(--primary);font-weight:800}
+/* 注释 */
+.notes{width:100%;max-width:320px;margin-top:12px;padding:0;list-style:none}
+.notes li{position:relative;padding:4px 0 4px 14px;font-size:11.5px;line-height:1.55;color:var(--ink-2)}
+.notes li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--primary);opacity:.55}
+.notes li b{color:var(--ink);font-weight:700}
+/* 信息架构 */
+.ia{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.ia-col{border:1px solid var(--line);border-radius:var(--r-lg);background:#fff;padding:16px}
+.ia-col h4{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:8px}
+.ia-col h4 .n{width:22px;height:22px;border-radius:8px;background:var(--lav);color:var(--primary);display:grid;place-items:center;font-size:11px;font-weight:800}
+.ia-col ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.ia-col li{font-size:12px;padding:7px 10px;border-radius:10px;background:#F8F7FE;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px}
+.ia-col li span{color:var(--ink-3);font-size:10.5px;font-family:ui-monospace,Menlo,monospace}
+/* 对比表 */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;color:var(--ink-3);font-weight:700;letter-spacing:.02em}
+td:first-child{font-weight:700;width:132px}
+.old{color:var(--ink-3);text-decoration:line-through;text-decoration-color:#F0A0AE}
+.new{color:var(--ink)}
+/* 落地步骤 */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;counter-reset:m}
+.step-card{position:relative;padding:18px 16px 16px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);box-shadow:var(--sh-card)}
+.step-card::before{counter-increment:m;content:"M" counter(m);position:absolute;top:-10px;left:16px;height:22px;padding:0 9px;border-radius:999px;background:var(--grad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:var(--sh-cta)}
+.step-card b{display:block;font-size:14px;margin:4px 0 6px}
+.step-card span{font-size:12px;line-height:1.65;color:var(--ink-3)}
+.foot{margin-top:56px;text-align:center;font-size:12px;color:var(--ink-3);line-height:1.8}
+@media (max-width:720px){.hero h1{font-size:32px}.wrap{padding:0 16px 64px}.hero{padding:40px 16px 36px}.mascot-wrap{width:130px;height:130px}}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部 ===== -->
+<header class="hero">
+  <div class="hero-in">
+    <div style="flex:1;min-width:280px">
+      <div class="meta" style="margin:0 0 16px"><span class="tag"><b>设计稿</b>v2.0 · 2026-12-22</span><span class="tag">参考 · 蚂蚁阿福</span><span class="tag">面向 · 移动端优先</span></div>
+      <h1>保鉴 <em>2.0</em><br>页面布局与图标设计提案</h1>
+      <p>抛弃旧版青色工具感，改用蚂蚁阿福式的「紫蓝渐变 + 柔和薰衣草底 + 大圆角白卡 + 吉祥物小保」路线：让核保工具从「查规则的后台」变成「陪代理人做判断的助手」。本稿先定布局图与图标，确认后再动代码。</p>
+    </div>
+    <div class="mascot-wrap" aria-hidden="true">
+      <!-- 吉祥物：小保 -->
+      <svg viewBox="0 0 120 120" width="150" height="150">
+        <defs>
+          <linearGradient id="mg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B6CFF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient>
+          <radialGradient id="mg2" cx="0.35" cy="0.28" r="0.9"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCD8FF"/></radialGradient>
+        </defs>
+        <ellipse cx="60" cy="108" rx="30" ry="6" fill="#5B6CFF" opacity=".14"/>
+        <path d="M60 14l4 5 6-1-1.5 6 5 3.5-5 3.5 1.5 6-6-1-4 5-4-5-6 1 1.5-6-5-3.5 5-3.5L50 18l6 1 4-5Z" fill="#FFD66B" opacity=".95"/>
+        <rect x="24" y="28" width="72" height="66" rx="30" fill="url(#mg2)" stroke="#C9C4FF" stroke-width="2"/>
+        <rect x="34" y="46" width="52" height="26" rx="13" fill="#2B2A6B"/>
+        <circle cx="48" cy="59" r="7" fill="#8FD8FF"/><circle cx="72" cy="59" r="7" fill="#8FD8FF"/>
+        <circle cx="50.5" cy="56.5" r="2.2" fill="#fff"/><circle cx="74.5" cy="56.5" r="2.2" fill="#fff"/>
+        <circle cx="48" cy="59" r="2.6" fill="#2B2A6B"/><circle cx="72" cy="59" r="2.6" fill="#2B2A6B"/>
+        <path d="M50 80c3 4 17 4 20 0" stroke="#5B6CFF" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="36" cy="78" r="4" fill="#FFB3C7" opacity=".8"/><circle cx="84" cy="78" r="4" fill="#FFB3C7" opacity=".8"/>
+        <path d="M86 84l3.2 6.4L96 92l-4.8 4.6L92.4 104 86 100.4 79.6 104l1.2-7.4L76 92l6.8-1.6L86 84Z" fill="url(#mg1)" transform="scale(.62) translate(50 50)"/>
+        <circle cx="96" cy="90" r="11" fill="url(#mg1)"/>
+        <path d="M91.5 90l3 3 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ===== 00 设计方向 ===== -->
+<section>
+  <div class="sec-head"><span class="no">00</span><h2>设计方向</h2><p>从阿福身上借什么、不借什么</p></div>
+  <div class="dir">
+    <div class="d"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8.5"/></svg></div><b>柔和底 + 大圆角</b><span>薰衣草紫蓝渐变做页面底，白色半透明卡片 22–28px 圆角，轻紫阴影，去掉冷硬的表格感。</span></div>
+    <div class="d"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/><path d="M12 8v5M9.5 10.5h5"/></svg></div><b>一句话能问</b><span>「问小保」常驻底栏中央 + 内容区底部悬浮输入条；任何页面找不到就先问，输入条带当前病种上下文。</span></div>
+    <div class="d"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></div><b>小保陪你</b><span>首页问候 + 吉祥物小保（机器人 + 星标 + 盾牌），空状态、等待、结论不足时都由小保说话，不用冷冰冰的报错。</span></div>
+    <div class="d"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></div><b>4 个底栏 Tab</b><span>工作台 / 案例 / 知识 / 问小保 四项；评估历史并入工作台与案例，从底栏拿掉，中央是凸起的问小保圆球。</span></div>
+    <div class="d"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 11h18M8 3v4M16 3v4"/></svg></div><b>首页只答三件事</b><span>今天要处理什么、最近在跟进谁、下一步做什么；不做数据看板式的统计堆叠。</span></div>
+    <div class="d"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 8.8-4.2-1.5-7-4.6-7-8.8V6l7-2.5Z"/><path d="m9 12 2.2 2.2L15 10.4"/></svg></div><b>克制：医疗工具，不娱乐化</b><span>借阿福的圆润与亲和，不借红包/活动运营位；结论徽章色系保留语义（标体绿、除外橙、加费琥珀、延期紫、拒保红）。</span></div>
+  </div>
+</section>
+
+<!-- ===== 01 色彩与材质 ===== -->
+<section>
+  <div class="sec-head"><span class="no">01</span><h2>色彩、材质与字阶</h2><p>新建一套 token，旧青色主色整体退役</p></div>
+  <div class="card">
+    <h3 class="mini">主色与语义色</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:linear-gradient(135deg,#5B6CFF,#7C5BFF 55%,#8B5CF6);color:#fff">主渐变</div><div class="info"><b>Primary Gradient</b><span>#5B6CFF → #8B5CF6</span></div></div>
+      <div class="sw"><div class="chip" style="background:#EFEDFF;color:#5B6CFF">淡紫底</div><div class="info"><b>Lavender</b><span>#EFEDFF / #E4E0FF</span></div></div>
+      <div class="sw"><div class="chip" style="background:#22C7A9;color:#fff">健康青</div><div class="info"><b>Mint · 标体 / 成功</b><span>#22C7A9 · 底 #E2F8F3</span></div></div>
+      <div class="sw"><div class="chip" style="background:#FF9F43;color:#fff">暖橙</div><div class="info"><b>Amber · 加费 / 待办</b><span>#FF9F43 · 底 #FFF1E0</span></div></div>
+      <div class="sw"><div class="chip" style="background:#FF5C7A;color:#fff">珊瑚红</div><div class="info"><b>Rose · 拒保 / 缺失</b><span>#FF5C7A · 底 #FFE8EE</span></div></div>
+      <div class="sw"><div class="chip" style="background:#1E1B4B;color:#fff">墨蓝</div><div class="info"><b>Ink · 正文</b><span>#1E1B4B / #4A4878 / #8385AE</span></div></div>
+    </div>
+
+    <h3 class="mini" style="margin-top:22px">页面底与卡片材质</h3>
+    <div class="grid g2">
+      <div style="height:120px;border-radius:22px;background:var(--grad-soft);border:1px solid var(--line);position:relative;overflow:hidden;box-shadow:var(--sh-card)">
+        <div style="position:absolute;inset:0;background:radial-gradient(220px 140px at 85% -10%,rgba(139,92,246,.22),transparent 70%),radial-gradient(200px 120px at 0% 0%,rgba(91,108,255,.16),transparent 70%)"></div>
+        <div style="position:absolute;left:16px;top:18px;width:150px;height:48px;border-radius:16px;background:rgba(255,255,255,.92);box-shadow:var(--sh-card)"></div>
+        <div style="position:absolute;left:16px;top:76px;width:210px;height:26px;border-radius:12px;background:rgba(255,255,255,.7)"></div>
+      </div>
+      <div style="font-size:12.5px;line-height:1.9;color:var(--ink-2)">
+        <b>页面底</b>：<code>linear-gradient(180deg,#ECE9FF 0%,#F4EFFF 42%,#FFF7FB 100%)</code>，顶部两处柔光（左蓝右紫）。<br>
+        <b>卡片</b>：<code>rgba(255,255,255,.93)</code>，圆角 22–28px；阴影 <code>0 8px 24px rgba(91,108,255,.10)</code>。<br>
+        <b>主按钮 / 选中态</b>：紫蓝渐变 + <code>0 12px 26px rgba(91,108,255,.34)</code>。<br>
+        <b>分割线</b>：#F0EEFB，极浅；靠留白而不是线框分组。<br>
+        <b>夜间（后续）</b>：底 #12112B、卡 rgba(255,255,255,.06)、同渐变主色。
+      </div>
+    </div>
+
+    <h3 class="mini" style="margin-top:22px">字阶（移动端）</h3>
+    <div class="scale-row">
+      <div class="scale-item"><i>Display / 26 Bold · 首页问候</i><div class="big">下午好，王老师</div></div>
+      <div class="scale-item"><i>Title / 17 Bold · 卡片与导航标题</i><div class="mid">今日待办 · 2 项</div></div>
+      <div class="scale-item"><i>Body / 13 Regular · 正文</i><div class="sm">糖尿病血糖达标、无并发症，寿险可加费承保。</div></div>
+      <div class="scale-item"><i>Caption / 11 · 辅助信息</i><div class="tiny">更新于 今天 14:20 · 本地规则</div></div>
+    </div>
+    <p style="margin:16px 0 0;font-size:12px;color:var(--ink-3);line-height:1.7">圆角：卡片 22 / 大卡 28 / 输入框与胶囊 999；间距基线 4px，页面左右留白 16px，卡片内边距 12–14px；触控目标不小于 44×44；动效统一用弹簧（stiffness 380 / damping 38）与缓出曲线，时长 180–280ms。</p>
+  </div>
+</section>
+
+<!-- ===== 02 图标系统 ===== -->
+<section>
+  <div class="sec-head"><span class="no">02</span><h2>图标系统</h2><p>圆头线性 24 网格 · 1.8 描边 · 选中态走紫蓝渐变底</p></div>
+  <div class="card">
+    <h3 class="mini">底栏四个 Tab 图标（选中 = 渐变实底 + 白图标；未选 = 线性灰）</h3>
+    <div class="tab-icon-big">
+      <div class="ti"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8.5"/><path d="m12 13 .9 1.9 2 .3-1.5 1.4.4 2.1-1.8-1-1.8 1 .4-2.1-1.5-1.4 2-.3L12 13Z"/></svg></div>工作台</div>
+      <div class="ti"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/><path d="m9.5 12.5 2 2 3.5-3.5"/></svg></div>案例</div>
+      <div class="ti"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.9 5-.6 7.5 1 2.5-1.6 5-1.9 7.5-1v11c-2.5-.9-5-.6-7.5 1-2.5-1.6-5-1.9-7.5-1v-11Z"/><path d="M12 7.5V18.5"/></svg></div>知识</div>
+      <div class="ti"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/><path d="m12 8.2.8 1.7 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3.8-1.7Z"/></svg></div>问小保</div>
+      <div class="desc"><b>底栏结构：</b>4 项等宽，中央「问小保」做成向上凸起的 44px 圆球（渐变 + 3px 白描边 + 光晕），像阿福的中央入口。<br>「案例」图标是「带勾的文件夹」——一眼知道是看核保案例而不是普通文件；「知识」是摊开的书；选中项用 46×28 淡紫胶囊托底。</div>
+    </div>
+
+    <h3 class="mini" style="margin-top:22px">功能图标 12 枚（同规格，用于快捷入口 / 列表头 / 设置分组）</h3>
+    <div class="icon-grid">
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></div><div class="nm">新建案例</div><div class="py">ic-plus-ring</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg></div><div class="nm">告知清单</div><div class="py">ic-checklist</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="nm">评估历史</div><div class="py">ic-history</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="nm">提醒</div><div class="py">ic-bell</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="nm">全局搜索</div><div class="py">ic-search</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div><div class="nm">设置</div><div class="py">ic-gear</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M12 14v2.5l2 1"/></svg></div><div class="nm">复查到期</div><div class="py">ic-followup</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/></svg></div><div class="nm">资料文件</div><div class="py">ic-folder</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg></div><div class="nm">模型配置</div><div class="py">ic-cpu</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></div><div class="nm">导出备份</div><div class="py">ic-export</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="17" cy="6" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="m8 11 7-4M8 13l7 4"/></svg></div><div class="nm">分享</div><div class="py">ic-share</div></div>
+      <div class="icell"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 8.8-4.2-1.5-7-4.6-7-8.8V6l7-2.5Z"/><path d="m9 12 2.2 2.2L15 10.4"/></svg></div><div class="nm">合规声明</div><div class="py">ic-shield</div></div>
+    </div>
+    <p style="margin:16px 0 0;font-size:12px;color:var(--ink-3);line-height:1.7">规格：viewBox 24×24，线性描边 1.8，端点圆头（round cap / round join），无填充；容器 52×52 圆角 17px，底 <code>#F3F1FF</code>；选中或主操作容器换渐变底白图标。实现方式：内联 SVG 组件（<code>src/components/icons/</code>），不再混用 lucide 与自绘两套风格。</p>
+  </div>
+</section>
+
+<!-- ===== 03 底部导航 + 全局壳层 ===== -->
+<section>
+  <div class="sec-head"><span class="no">03</span><h2>全局壳层</h2><p>底栏 · 顶栏 · 问小保输入条 · 提醒 / 搜索浮层</p></div>
+  <div class="grid g2">
+    <div class="card">
+      <h3 class="mini">顶部栏（所有页面）</h3>
+      <div style="border-radius:22px;background:var(--grad-soft);padding:14px;border:1px solid var(--line)">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(91,108,255,.14)"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div>
+          <b style="font-size:14px">核保知识库</b>
+          <div style="display:flex;gap:6px">
+            <div style="width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(91,108,255,.14);position:relative"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="#4A4878" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i style="position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:#FF5C7A;border:1.5px solid #fff"></i></div>
+            <div style="width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(91,108,255,.14)"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="#4A4878" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div>
+            <div style="width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(91,108,255,.14)"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="#4A4878" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:12.5px;line-height:1.8;color:var(--ink-2);margin:14px 0 0">不再用大标题吸顶（易闪烁、占高度）：首页用<b>问候语头</b>，二级页用<b>居中迷你标题 + 左返回圆钮 + 右三圆钮</b>（提醒 / 搜索 / 设置），全部为白色半透明圆钮，滚动时毛玻璃加深。返回圆钮始终保留，根页面点了回工作台。</p>
+    </div>
+    <div class="card">
+      <h3 class="mini">底部导航（4 Tab）与问小保入口</h3>
+      <div class="wf-tab" style="position:relative;left:auto;right:auto;bottom:auto;width:100%;max-width:340px;margin:8px auto 0">
+        <div class="t on"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8.5"/></svg></div>工作台</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/><path d="m9.5 12.5 2 2 3.5-3.5"/></svg>案例</div>
+        <div class="t ask"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/><path d="m12 8.2.8 1.7 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3.8-1.7Z"/></svg></div><span>问小保</span></div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.9 5-.6 7.5 1 2.5-1.6 5-1.9 7.5-1v11c-2.5-.9-5-.6-7.5 1-2.5-1.6-5-1.9-7.5-1v-11Z"/><path d="M12 7.5V18.5"/></svg>知识</div>
+      </div>
+      <p style="font-size:12.5px;line-height:1.8;color:var(--ink-2);margin:14px 0 0">底栏为白色毛玻璃悬浮胶囊（高 62，圆角 31，两侧留 14）。<b>问小保</b>在知识库、案例详情、首页都常驻：首页是底栏中央凸起圆球；知识库 / 问一问页在内容下方加悬浮「问小保」输入条（带当前病种作为上下文标签），点开进对话并自动带上疾病名。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 04 页面布局图 ===== -->
+<section>
+  <div class="sec-head"><span class="no">04</span><h2>各页面布局图</h2><p>10 张手机线框 · 每张附结构注释</p></div>
+  <div class="phones">
+
+    <!-- 1 工作台 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>① 工作台（首页）</b><span>Dashboard · /</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left" style="font-size:12px;color:var(--ink-3);font-weight:600">保鉴 · 智能核保</div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i class="dot"></i></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div class="wf-greet">
+            <div><div class="hi">下午好，王老师</div><div class="nm">今天有 2 件事要办</div></div>
+            <div class="wf-robot"><svg viewBox="0 0 120 120"><rect x="24" y="28" width="72" height="66" rx="30" fill="#fff" stroke="#C9C4FF" stroke-width="3"/><rect x="34" y="46" width="52" height="26" rx="13" fill="#2B2A6B"/><circle cx="48" cy="59" r="7" fill="#8FD8FF"/><circle cx="72" cy="59" r="7" fill="#8FD8FF"/><circle cx="48" cy="59" r="2.6" fill="#2B2A6B"/><circle cx="72" cy="59" r="2.6" fill="#2B2A6B"/><path d="M50 80c3 4 17 4 20 0" stroke="#5B6CFF" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="96" cy="90" r="14" fill="#5B6CFF"/><path d="M90 90l4 4 8-8" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <!-- 今日待办大卡 -->
+          <div class="wf-card grad">
+            <div class="hero-todo">
+              <div class="ring"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle cx="31" cy="31" r="26" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="52"/></svg><span>2</span></div>
+              <div class="l"><b>待补告知 1 · 复查到期 1</b><p>补上关键告知，结论才不会被打折</p></div>
+              <div class="go"><svg viewBox="0 0 24 24" width="15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></div>
+            </div>
+          </div>
+          <!-- 快捷入口 -->
+          <div class="pills">
+            <div class="pill primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>新建案例</div>
+            <div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>告知清单</div>
+            <div class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>评估历史</div>
+          </div>
+          <!-- 提示条 -->
+          <div class="alert-bar"><div class="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M12 14v2.5l2 1"/></svg></div>1 项复查已到期，建议重新评估<b>去重评 ›</b></div>
+          <!-- 最近案例 -->
+          <div class="wf-card">
+            <div class="wf-h"><b>最近案例</b><span>全部 ›</span></div>
+            <div class="row"><div class="av mint">林</div><div class="m"><b>林女士 · 甲状腺结节</b><span>重疾险 · 50 万</span></div><div class="r"><span class="badge b-mint">标体</span></div></div>
+            <div class="row"><div class="av amber">陈</div><div class="m"><b>陈先生 · 糖尿病</b><span>寿险 · 100 万</span></div><div class="r"><span class="badge b-amber">加费</span></div></div>
+            <div class="row"><div class="av">周</div><div class="m"><b>周先生 · 乙肝携带</b><span>医疗险 · 待评估</span></div><div class="r"><span class="badge b-gray">待评估</span></div></div>
+          </div>
+        </div>
+        <div class="wf-tab">
+          <div class="t on"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8.5"/></svg></div>工作台</div>
+          <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/><path d="m9.5 12.5 2 2 3.5-3.5"/></svg>案例</div>
+          <div class="t ask"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/><path d="m12 8.2.8 1.7 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3.8-1.7Z"/></svg></div><span>问小保</span></div>
+          <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.9 5-.6 7.5 1 2.5-1.6 5-1.9 7.5-1v11c-2.5-.9-5-.6-7.5 1-2.5-1.6-5-1.9-7.5-1v-11Z"/><path d="M12 7.5V18.5"/></svg>知识</div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>问候头（取代大标题）：</b>按时段问候 + 一句「今天有 N 件事要办」，右侧小保 74px 吉祥物，一眼看到待办量。</li>
+        <li><b>今日待办大卡（渐变）：</b>圆环数字是今日待办总数，下方一行说明 + 右箭头进案例/历史；这是全页唯一的渐变主卡。</li>
+        <li><b>快捷三胶囊：</b>新建案例（主色）/ 告知清单 / 评估历史，一行放完，不再用整块大卡。</li>
+        <li><b>提示条：</b>复查到期、缺关键告知各一条，一行文字 + 「去…」+ 关闭按钮，按天可关。</li>
+        <li><b>最近案例：</b>单张白卡内最多 3 行，头像首字 + 结论徽章；「全部 ›」进案例页。</li>
+        <li><b>指南 / 合规：</b>去掉了首页的指南双卡和更新记录弹窗，只留底部一行合规提示——首页更短更聚焦。</li>
+      </ul>
+    </div>
+
+    <!-- 2 案例列表 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>② 核保案例</b><span>/cases</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>核保案例</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i class="dot"></i></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;padding:0 2px"><b style="font-size:19px;font-weight:800">核保案例</b><span style="font-size:10.5px;color:var(--ink-3)">共 12 份 · 3 待评估</span></div>
+          <div class="chips"><span class="chip on">全部</span><span class="chip">待评估 3</span><span class="chip">已评估 8</span><span class="chip">已归档 1</span></div>
+          <div class="chips"><span class="chip">全部险种</span><span class="chip">全部结论</span><span class="chip">最新优先</span></div>
+          <div class="wf-card">
+            <div class="row"><div class="av mint">林</div><div class="m"><b>林女士 · 甲状腺结节</b><span>重疾险 · 50 万 · 更新于今天</span></div><div class="r" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="badge b-mint">标体</span><span style="font-size:9.5px;color:var(--ink-3)">›</span></div></div>
+            <div class="row"><div class="av amber">陈</div><div class="m"><b>陈先生 · 糖尿病</b><span>寿险 · 100 万 · 更新于昨天</span></div><div class="r" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="badge b-amber">加费</span><span style="font-size:9.5px;color:var(--ink-3)">›</span></div></div>
+            <div class="row"><div class="av">周</div><div class="m"><b>周先生 · 乙肝携带</b><span>医疗险 · 30 万 · 更新于 12-20</span></div><div class="r" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="badge b-gray">待评估</span><span style="font-size:9.5px;color:var(--ink-3)">›</span></div></div>
+            <div class="row"><div class="av rose">吴</div><div class="m"><b>吴女士 · 肺结节</b><span>重疾险 · 30 万 · 更新于 12-18</span></div><div class="r" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="badge b-rose">拒保</span><span style="font-size:9.5px;color:var(--ink-3)">›</span></div></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end"><div style="height:42px;padding:0 16px;border-radius:21px;background:var(--grad);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px;box-shadow:var(--sh-cta)"><svg viewBox="0 0 24 24" width="15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建案例</div></div>
+        </div>
+        <div class="wf-tab">
+          <div class="t"><div class="tb" style="background:transparent"></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8.5"/></svg>工作台</div>
+          <div class="t on"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/><path d="m9.5 12.5 2 2 3.5-3.5"/></svg></div>案例</div>
+          <div class="t ask"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/><path d="m12 8.2.8 1.7 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3.8-1.7Z"/></svg></div><span>问小保</span></div>
+          <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.9 5-.6 7.5 1 2.5-1.6 5-1.9 7.5-1v11c-2.5-.9-5-.6-7.5 1-2.5-1.6-5-1.9-7.5-1v-11Z"/><path d="M12 7.5V18.5"/></svg>知识</div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>标题区：</b>居中迷你标题行下保留左对齐「核保案例」+ 计数小字，放弃全屏大标题，列表首屏多出一行。</li>
+        <li><b>筛选：</b>状态胶囊一行、险种/结论/排序下拉一行；不做长搜索框（搜索统一在顶栏放大镜）。</li>
+        <li><b>列表卡：</b>一张白卡内多行，行间浅分割线；姓首字头像（按结论着色）+ 姓名·疾病 + 险种·保额·更新时间 + 右侧结论徽章。</li>
+        <li><b>新建：</b>右下角渐变胶囊按钮，不占底部导航位置。</li>
+      </ul>
+    </div>
+
+    <!-- 3 案例详情 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>③ 案例详情</b><span>/cases/:id · 概览</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b style="font-size:13.5px">陈先生 · 糖尿病</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div class="wf-card">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="av amber" style="width:44px;height:44px;font-size:16px">陈</div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px"><b style="font-size:14px">陈先生</b><span class="badge b-amber">加费承保</span></div>
+                <div style="font-size:10.5px;color:var(--ink-3);margin-top:3px">糖尿病 · 寿险 100 万 · 更新于今天 14:20</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:10px"><span class="chip" style="height:24px">重疾险·加费</span><span class="chip" style="height:24px">医疗险·除外</span><span class="chip" style="height:24px">防癌·标体</span></div>
+          </div>
+          <div class="tabs2"><span class="on">概览</span><span>资料 3</span><span>评估 2</span></div>
+          <div class="wf-card">
+            <div class="wf-h"><b>核保建议（本地知识库 + 依据）</b><span>置信 中</span></div>
+            <div class="insight"><div><b>依据：</b>血糖控制达标、无并发症、病程＜10 年，寿险可标体或小幅加费；重疾险加费并除外糖尿病并发症责任。</div></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px"><span class="chip" style="height:24px">需要：糖化血红蛋白</span><span class="chip" style="height:24px">眼底筛查</span><span class="chip" style="height:24px">用药清单</span></div>
+          </div>
+          <div class="alert-bar"><div class="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M12 14v2.5l2 1"/></svg></div>复查提醒：90 天后复查糖化<b>已读</b></div>
+        </div>
+        <div class="dock">
+          <div class="cta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 3-8 11h6l-1 7 8-11h-6l1-7Z"/></svg>发起核保评估</div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>头卡：</b>头像 + 姓名 + 结论徽章 + 疾病·险种·保额，一行副信息；下方五档险种结论小胶囊，一眼看完。</li>
+        <li><b>三分区：</b>概览 / 资料 / 评估 分段胶囊，概览只放结论 + 依据 + 复查提醒，不再一页堆完。</li>
+        <li><b>依据卡：</b>淡紫底 insight 条放知识库原文口径，需要补的资料做成可点小胶囊。</li>
+        <li><b>底部固定：</b>渐变主按钮「发起核保评估」sticky 底部；右上角「编辑 / 归档」收进更多，不抢主操作。</li>
+        <li><b>小保：</b>详情页底部可加悬浮「问小保 · 糖尿病」胶囊，把当前疾病带进对话。</li>
+      </ul>
+    </div>
+
+    <!-- 4 新建案例 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>④ 新建 / 编辑案例</b><span>/cases/new</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>新建案例</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div class="step"><div class="s on"><i>1</i>基本信息</div><div class="ln"></div><div class="s"><i>2</i>健康告知</div><div class="ln"></div><div class="s"><i>3</i>资料补充</div></div>
+          <div class="wf-card">
+            <div class="lbl">投保人 / 被保人姓名</div>
+            <div class="field focus">陈先生</div>
+            <div class="lbl" style="margin-top:11px">投保险种</div>
+            <div class="chips"><span class="chip on">寿险</span><span class="chip">重疾险</span><span class="chip">医疗险</span><span class="chip">防癌险</span><span class="chip">意外险</span></div>
+            <div class="lbl" style="margin-top:11px">疾病 / 异常</div>
+            <div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>糖尿病</div>
+            <div style="display:flex;gap:6px;margin-top:8px"><span class="chip" style="height:26px;background:var(--lav);border-color:transparent;color:var(--primary)">糖尿病 · 病类规则</span></div>
+          </div>
+          <div class="wf-card tint">
+            <div class="wf-h"><b>关键参数（选填，如清楚请填）</b><span>3/6</span></div>
+            <div class="chips"><span class="chip">空腹血糖 &lt; 7.0</span><span class="chip on">糖化 &lt; 7%</span><span class="chip">无并发症</span><span class="chip">未用胰岛素</span><span class="chip">病程 &lt; 10 年</span><span class="chip">无酮症史</span></div>
+          </div>
+          <div class="alert-bar"><div class="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></div>资料不全时，结论会标注「依据不足」</div>
+        </div>
+        <div class="dock"><div class="cta">保存并去评估 ›</div></div>
+      </div>
+      <ul class="notes">
+        <li><b>步骤条：</b>三步（基本信息 → 健康告知 → 资料补充），圆点 + 细线，当前步渐变底。</li>
+        <li><b>表单卡：</b>一张白卡放下「姓名、险种胶囊、疾病联想输入」；选中疾病后出现规则归属胶囊（如「病类规则」）。</li>
+        <li><b>关键参数：</b>按疾病动态给出可点参数胶囊（空腹血糖、糖化、并发症、胰岛素、病程、酮症史），比纯文字更轻。</li>
+        <li><b>底部固定主按钮</b>「保存并去评估」，不悬浮多余操作。</li>
+      </ul>
+    </div>
+
+    <!-- 5 评估历史 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>⑤ 评估历史</b><span>/history</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>评估历史</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div class="wf-card">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink-3);margin-bottom:7px"><span>结论分布 · 共 23 次</span><span>点色条筛选</span></div>
+            <div class="bar" style="height:10px;display:flex;background:#EFEDFA"><i style="width:48%;background:#22C7A9;border-radius:6px 0 0 6px"></i><i style="width:26%;background:#FF9F43;border-radius:0"></i><i style="width:14%;background:#8B5CF6;border-radius:0"></i><i style="width:12%;background:#FF5C7A;border-radius:0 6px 6px 0"></i></div>
+            <div style="display:flex;gap:10px;margin-top:8px;font-size:9.5px;color:var(--ink-3)"><span>● 标体 11</span><span style="color:#D97706">● 加费 6</span><span style="color:#7C3AED">● 除外 3</span><span style="color:#E11D48">● 拒保 3</span></div>
+          </div>
+          <div class="chips"><span class="chip on">全部</span><span class="chip">标体 11</span><span class="chip">加费 6</span><span class="chip">除外 3</span><span class="chip">延期</span><span class="chip">拒保 3</span></div>
+          <div class="glabel">今天 · 2 条</div>
+          <div class="wf-card" style="padding:6px 10px">
+            <div class="row"><div class="av amber">陈</div><div class="m"><b>陈先生 · 糖尿病</b><span>寿险加费 · 重疾加费 · 置信 中</span></div><div class="r"><span class="badge b-amber">加费</span><div style="margin-top:4px">14:20</div></div></div>
+            <div class="row"><div class="av mint">林</div><div class="m"><b>林女士 · 甲状腺结节</b><span>重疾标体 · TI-RADS 2 类</span></div><div class="r"><span class="badge b-mint">标体</span><div style="margin-top:4px">10:05</div></div></div>
+          </div>
+          <div class="glabel">昨天 · 3 条</div>
+          <div class="wf-card" style="padding:6px 10px">
+            <div class="row"><div class="av rose">吴</div><div class="m"><b>吴女士 · 肺结节</b><span>重疾拒保 · 建议人工复核</span></div><div class="r"><span class="badge b-rose">拒保</span><div style="margin-top:4px">18:42</div></div></div>
+            <div class="row"><div class="av">周</div><div class="m"><b>周先生 · 乙肝携带</b><span>医疗除外 · 肝功能正常</span></div><div class="r"><span class="badge b-lav">除外</span><div style="margin-top:4px">11:16</div></div></div>
+          </div>
+        </div>
+        <div class="wf-tab">
+          <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-8.5"/></svg>工作台</div>
+          <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/><path d="m9.5 12.5 2 2 3.5-3.5"/></svg>案例</div>
+          <div class="t ask"><div class="tb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/><path d="m12 8.2.8 1.7 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3.8-1.7Z"/></svg></div><span>问小保</span></div>
+          <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.9 5-.6 7.5 1 2.5-1.6 5-1.9 7.5-1v11c-2.5-.9-5-.6-7.5 1-2.5-1.6-5-1.9-7.5-1v-11Z"/><path d="M12 7.5V18.5"/></svg>知识</div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>统计降噪：</b>数字大卡改成一条「结论分布」色条 + 小图例，点色条即筛选。</li>
+        <li><b>按天分组的行卡片：</b>「今天 / 昨天 / M 月 D 日」，每行头像、姓名·疾病、摘要、右侧结论徽章 + 时间。</li>
+        <li><b>不再有页内搜索框：</b>要搜姓名 / 疾病走顶栏放大镜全局搜索。</li>
+        <li><b>导出：</b>右上角保留一个脱敏开关 + 导出按钮的一体小条，不占整行。</li>
+      </ul>
+    </div>
+
+    <!-- 6 知识库 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>⑥ 核保知识库</b><span>/knowledge</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>核保知识库</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div style="padding:6px 2px 0"><div style="font-size:10.5px;color:var(--ink-3);font-weight:600">知识库 · 问一句，答一段</div><div style="font-size:22px;font-weight:800;line-height:1.25;letter-spacing:-.02em;margin-top:4px">查病种核保口径</div>
+          <div style="font-size:11px;color:var(--ink-2);margin-top:6px;line-height:1.55">输入疾病名，直接看五档险种结论与要补的资料。</div></div>
+          <div class="wf-card grad" style="display:flex;align-items:center;gap:10px;padding:13px">
+            <div style="flex:1"><div style="font-size:10px;opacity:.8">试试查</div><div style="font-size:15px;font-weight:800;margin-top:2px">甲状腺结节 ›</div></div>
+            <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div>
+          </div>
+          <div class="chips"><span class="chip on">甲状腺结节</span><span class="chip">高血压</span><span class="chip">乙肝携带</span><span class="chip">乳腺结节</span><span class="chip">肺结节</span></div>
+          <div class="wf-card">
+            <div class="wf-h"><b>甲状腺结节</b><span class="badge b-lav">病类规则</span></div>
+            <div style="display:flex;flex-direction:column;gap:5px;font-size:10.5px;color:var(--ink-2)">
+              <div style="display:flex;justify-content:space-between"><span>寿险</span><b style="color:#0FA88D">标体 / 加费</b></div>
+              <div style="display:flex;justify-content:space-between"><span>重疾险</span><b style="color:#D97706">除外 / 加费</b></div>
+              <div style="display:flex;justify-content:space-between"><span>医疗险</span><b style="color:#E11D48">除外</b></div>
+            </div>
+          </div>
+          <div class="steps" style="display:none"></div>
+          <div class="insight"><div><b>要补资料：</b>甲状腺超声报告（TI-RADS 分级）、甲功、穿刺病理（如已做）。</div></div>
+        </div>
+        <div class="dock">
+          <div class="askbar"><svg viewBox="0 0 24 24" fill="none" stroke="#5B6CFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/></svg><span class="sp">问小保：甲状腺结节怎么核保？</span><div class="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>首屏三件套：</b>大标题 + 一句说明 + 渐变「试试查」主卡（SwapText 循环病种）。</li>
+        <li><b>热门病种胶囊</b>直接可点；点击后展开结论卡：疾病名 + 规则类型徽章 + 五档险种结论 + 要补资料。</li>
+        <li><b>底部悬浮问小保输入条：</b>自动带上当前病种名（如「甲状腺结节怎么核保？」），点发送跳问一问并预填。</li>
+        <li><b>不显示数量文案：</b>不出现「14974 条」之类的库容量说明。</li>
+      </ul>
+    </div>
+
+    <!-- 7 问小保 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>⑦ 问小保（AI 问答）</b><span>/ai-chat</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>问小保</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div style="display:flex;align-items:center;gap:8px"><div class="wf-robot" style="width:40px;height:40px"><svg viewBox="0 0 120 120" style="width:32px;height:32px"><rect x="24" y="28" width="72" height="66" rx="30" fill="#fff" stroke="#C9C4FF" stroke-width="4"/><rect x="34" y="46" width="52" height="26" rx="13" fill="#2B2A6B"/><circle cx="48" cy="59" r="7" fill="#8FD8FF"/><circle cx="72" cy="59" r="7" fill="#8FD8FF"/><circle cx="48" cy="59" r="2.6" fill="#2B2A6B"/><circle cx="72" cy="59" r="2.6" fill="#2B2A6B"/><path d="M50 80c3 4 17 4 20 0" stroke="#5B6CFF" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div><div><b style="font-size:12.5px">我是小保</b><div style="font-size:10px;color:var(--ink-3)">核保口径、告知要点、结论解读都可以问我</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:4px">
+            <div class="bub">糖尿病能买重疾险吗？</div>
+            <div class="bub" style="border-radius:16px 16px 16px 6px;align-self:flex-start;display:flex;gap:8px"><span class="av amber" style="width:24px;height:24px;font-size:10px">保</span><span>多数公司可加费承保，合并心脑肾眼并发症或需胰岛素治疗且病程长者可能拒保……</span></div>
+            <div class="bub me">那寿险呢？</div>
+          </div>
+          <div class="model-chips" style="margin-top:auto;padding-bottom:6px"><small>模型</small><span class="chip on" style="height:26px">主力模型</span><span class="chip" style="height:26px">备用模型</span></div>
+        </div>
+        <div class="dock">
+          <div class="askbar" style="padding-right:8px"><span class="sp" style="color:var(--ink-3)">输入核保问题…</span><div style="width:34px;height:34px;border-radius:50%;background:#EFEDFF;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#5B6CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v9M9 8h6M7 20h10"/></svg></div><div class="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>空状态：</b>小保头像 + 「我是小保」+ 一句能力说明 + 常见问题胶囊（顶部无大模型输入框）。</li>
+        <li><b>消息气泡：</b>用户紫色渐变右对齐；小保白色带「保」字头像左对齐；回复下方可复制 / 分享。</li>
+        <li><b>模型切换：</b>输入框上方一行模型胶囊（来自设置中配置的多条模型），当前选中渐变。</li>
+        <li><b>输入条：</b>白底胶囊，左相册/文件图标、语音、右侧渐变发送圆钮；底部不再叠 tab 栏。</li>
+      </ul>
+    </div>
+
+    <!-- 8 设置 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>⑧ 设置</b><span>/settings</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>设置</b></div><div class="right"><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><div class="rb" style="background:var(--grad);color:#fff;box-shadow:var(--sh-cta)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></div></div></div>
+        <div class="wf-body">
+          <div class="wf-card" style="display:flex;align-items:center;gap:11px">
+            <div class="wf-robot" style="width:48px;height:48px"><svg viewBox="0 0 120 120" style="width:36px;height:36px"><rect x="24" y="28" width="72" height="66" rx="30" fill="#fff" stroke="#C9C4FF" stroke-width="4"/><rect x="34" y="46" width="52" height="26" rx="13" fill="#2B2A6B"/><circle cx="48" cy="59" r="7" fill="#8FD8FF"/><circle cx="72" cy="59" r="7" fill="#8FD8FF"/><circle cx="48" cy="59" r="2.6" fill="#2B2A6B"/><circle cx="72" cy="59" r="2.6" fill="#2B2A6B"/><path d="M50 80c3 4 17 4 20 0" stroke="#5B6CFF" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div>
+            <div style="flex:1"><b style="font-size:14px">王老师 · 展业版</b><div style="font-size:10.5px;color:var(--ink-3);margin-top:2px">案例 12 · 评估 23 · 资料 8</div></div>
+            <span class="badge b-lav">已激活</span>
+          </div>
+          <div class="wf-card" style="padding:8px 12px">
+            <div class="lbl" style="margin:6px 2px 7px">AI 模型（2）</div>
+            <div class="row"><div class="av" style="width:32px;height:32px;border-radius:11px;background:var(--grad);color:#fff;font-size:12px">主</div><div class="m"><b>主力模型 <span class="badge b-lav" style="height:17px;font-size:8.5px;margin-left:4px">默认</span></b><span>deepseek-chat · 可调用</span></div><div class="r">›</div></div>
+            <div class="row"><div class="av" style="width:32px;height:32px;border-radius:11px;font-size:12px">备</div><div class="m"><b>备用模型</b><span>glm-4.6 · 可调用</span></div><div class="r">›</div></div>
+            <div style="margin:8px 0 4px;text-align:center;padding:8px;border-radius:12px;border:1px dashed #C9C4FF;color:var(--primary);font-size:11px;font-weight:700">＋ 添加模型</div>
+          </div>
+          <div class="wf-card" style="padding:8px 12px">
+            <div class="lbl" style="margin:6px 2px 7px">显示与安全</div>
+            <div class="row"><div class="av" style="width:30px;height:30px;border-radius:10px;font-size:11px">字</div><div class="m"><b>字号大小</b></div><div class="r" style="display:flex;align-items:center;gap:8px"><span style="color:var(--ink-2)">标准</span>›</div></div>
+            <div class="row"><div class="av" style="width:30px;height:30px;border-radius:10px;font-size:11px">名</div><div class="m"><b>姓名脱敏</b></div><div class="r"><div class="toggle"></div></div></div>
+            <div class="row"><div class="av" style="width:30px;height:30px;border-radius:10px;font-size:11px">锁</div><div class="m"><b>进入密码</b></div><div class="r" style="display:flex;align-items:center;gap:8px"><span style="color:#0FA88D;font-weight:700">已开启</span>›</div></div>
+            <div class="row"><div class="av" style="width:30px;height:30px;border-radius:10px;font-size:11px">份</div><div class="m"><b>角色权限</b></div><div class="r">管理员 ›</div></div>
+          </div>
+          <div class="wf-card plain" style="padding:9px 12px;font-size:10.5px;color:var(--ink-3);line-height:1.6">案例与资料只保存在本机，不上传云端。</div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>顶部卡片：</b>小保小头像 + 角色名 + 数据三计数 + 激活徽章，替代一连串统计格。</li>
+        <li><b>AI 模型组：</b>按设置页的多模型结构，行内直接显示默认徽章与可调用状态，点开编辑；底部「＋ 添加模型」。</li>
+        <li><b>设置行：</b>左侧 30px 圆角图标底，中间标题，右侧值 / 开关 / chevron；一行一件事。</li>
+        <li><b>不显示更新记录</b>与「14974 条」等容量文案；只留合规一句。</li>
+      </ul>
+    </div>
+
+    <!-- 9 全局搜索 / 提醒 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>⑨ 全局搜索浮层</b><span>顶栏放大镜 · 全页通用</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>核保案例</b></div><div class="right"><div class="rb" style="background:var(--lav);color:var(--primary)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div></div></div>
+        <div class="sheet-wf">
+          <div class="handle"></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="field" style="flex:1;height:42px;border-radius:21px;border-color:var(--primary);box-shadow:0 0 0 3px rgba(91,108,255,.14);color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="#5B6CFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>糖尿病</div>
+            <span style="font-size:11.5px;color:var(--primary);font-weight:700">取消</span>
+          </div>
+          <div class="glabel">快捷操作</div>
+          <div class="res on"><div class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></div><div class="m"><b>新建核保案例</b><span>录疾病与投保计划，1 分钟出初评</span></div><span style="color:var(--primary)">→</span></div>
+          <div class="glabel">案例</div>
+          <div class="res"><div class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/></svg></div><div class="m"><b>陈先生 · <em>糖尿病</em></b><span>寿险 · 已评估</span></div></div>
+          <div class="res"><div class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/></svg></div><div class="m"><b>林女士 · 妊娠<em>糖尿病</em>史</b><span>重疾险 · 待评估</span></div></div>
+          <div class="glabel">核保知识库</div>
+          <div class="res"><div class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5c2.5-.9 5-.6 7.5 1 2.5-1.6 5-1.9 7.5-1v11c-2.5-.9-5-.6-7.5 1-2.5-1.6-5-1.9-7.5-1v-11Z"/></svg></div><div class="m"><b><em>糖尿病</em> · 糖代谢异常</b><span>病类规则 · 有核保建议</span></div></div>
+          <div class="glabel">问一问</div>
+          <div class="res"><div class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16H11l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5v-6Z"/></svg></div><div class="m"><b>问小保：糖尿病</b><span>把这个问题直接带进 AI 问答</span></div></div>
+          <div style="margin-top:auto;border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;font-size:9.5px;color:var(--ink-3)"><span>回车打开：新建核保案例</span><span>↑↓ 选择 · ↵ 打开</span></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>一个入口搜全站：</b>快捷操作 → 页面 → 案例 → 核保知识库 → 问一问，五组结果按需出现。</li>
+        <li><b>命中高亮：</b>关键词用主色加粗；选中行淡紫底、图标渐变底白描边、右侧箭头出现。</li>
+        <li><b>无输入时：</b>最近搜索 + 「试试这些」热门病种 + 快捷操作 + 页面，直接可点。</li>
+        <li><b>其他页面不再有搜索框：</b>案例、历史、知识库统一走这里；支持 ↑↓ / Enter / Esc。</li>
+      </ul>
+    </div>
+
+    <!-- 10 提醒 / 指南 / 官网 -->
+    <div class="wf-card">
+      <div class="wf-title"><b>⑩ 提醒浮层 + 官网 / 指南</b><span>顶栏铃铛 · /guide /official</span></div>
+      <div class="wf">
+        <div class="status"><span>14:20</span><div class="dots"><i></i><i></i><i></i><div class="batt"></div></div></div>
+        <div class="wf-head"><div class="left"><div class="back"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#4A4878" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></div><b>工作台</b></div><div class="right"><div class="rb" style="background:var(--lav);color:var(--primary)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i class="dot"></i></div></div></div>
+        <div class="sheet-wf">
+          <div class="handle"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:baseline;gap:7px"><b style="font-size:16px">提醒</b><span style="font-size:10px;color:var(--ink-3)">2 条待处理</span></div><div style="display:flex;gap:6px"><span class="chip" style="height:26px;font-size:10px">全部已读</span><span class="chip" style="height:26px;width:26px;padding:0;justify-content:center">×</span></div></div>
+          <div class="seg"><span class="on">全部 2</span><span>复查 1</span><span>缺资料 1</span></div>
+          <div class="wf-card" style="display:flex;align-items:center;gap:10px;padding:11px"><div class="av amber" style="width:36px;height:36px"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M12 14v2.5l2 1"/></svg></div><div class="m" style="flex:1"><b style="font-size:12px">陈先生 · 糖尿病 · 复查到期</b><span style="font-size:10px;color:var(--ink-3)">糖化复查已到期 · 今天 09:00</span></div><span style="color:var(--ink-3)">›</span></div>
+          <div class="wf-card" style="display:flex;align-items:center;gap:10px;padding:11px"><div class="av rose" style="width:36px;height:36px"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v17H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></div><div class="m" style="flex:1"><b style="font-size:12px">周先生 · 乙肝携带 · 缺关键告知</b><span style="font-size:10px;color:var(--ink-3)">肝功能与 HBV-DNA 未告知 · 昨天</span></div><span style="color:var(--ink-3)">›</span></div>
+          <div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;border-radius:14px;background:var(--lav);padding:10px;font-size:10.5px;color:var(--ink-2);line-height:1.55"><b>指南 · 核保结论怎么看？</b><br>五档结论与人工复核</div><div style="flex:1;border-radius:14px;background:var(--mint-soft);padding:10px;font-size:10.5px;color:#0A7A66;line-height:1.55"><b>官网 · 保鉴</b><br>产品介绍与免责声明</div></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>提醒浮层：</b>底部面板，全部已读 + 类型分段；每行圆形图标底、标题、描述、时间，点进对应案例并自动标记已读。</li>
+        <li><b>指南 / 官网：</b>不再各占底栏，入口收进设置与工作台的轻量卡；页面沿用同一套顶栏 + 白卡 + 图标行。</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===== 05 信息架构 ===== -->
+<section>
+  <div class="sec-head"><span class="no">05</span><h2>信息架构与路由</h2><p>底栏 4 Tab，二级页走返回圆钮</p></div>
+  <div class="ia">
+    <div class="ia-col"><h4><span class="n">1</span>工作台 <code style="margin-left:auto;font-size:10.5px;color:var(--ink-3)">/</code></h4><ul>
+      <li>今日待办大卡 <span>→ 案例 / 历史</span></li><li>快捷三胶囊 <span>/cases/new · /history</span></li><li>提醒条 / 最近案例 <span>/cases</span></li><li>指南 · 官网轻入口 <span>/guide · /official</span></li></ul></div>
+    <div class="ia-col"><h4><span class="n">2</span>案例 <code style="margin-left:auto;font-size:10.5px;color:var(--ink-3)">/cases</code></h4><ul>
+      <li>案例列表（筛选 / 归档） <span>/cases</span></li><li>案例详情三分区 <span>/cases/:id</span></li><li>新建 / 编辑案例 <span>/cases/new</span></li><li>评估历史 <span>/history</span></li></ul></div>
+    <div class="ia-col"><h4><span class="n">3</span>知识 <code style="margin-left:auto;font-size:10.5px;color:var(--ink-3)">/knowledge</code></h4><ul>
+      <li>病种核保口径（结论卡） <span>?q=病种</span></li><li>热门病种胶囊 <span>本地检索</span></li><li>悬浮问小保输入条 <span>/ai-chat?q=</span></li><li>使用指南 <span>/guide</span></li></ul></div>
+    <div class="ia-col"><h4><span class="n">4</span>问小保 <code style="margin-left:auto;font-size:10.5px;color:var(--ink-3)">/ai-chat</code></h4><ul>
+      <li>对话（带病种上下文） <span>?q=</span></li><li>模型切换胶囊 <span>设置里的多条</span></li><li>全局浮层：搜索 / 提醒 <span>顶栏放大镜 / 铃铛</span></li><li>设置（模型 / 显示 / 安全） <span>/settings</span></li></ul></div>
+  </div>
+</section>
+
+<!-- ===== 06 与现版差异 ===== -->
+<section>
+  <div class="sec-head"><span class="no">06</span><h2>抛弃清单：与旧版的差异</h2><p>左列退役，右列新设计</p></div>
+  <div class="card" style="padding:6px 18px">
+    <table>
+      <thead><tr><th>维度</th><th>旧版（退役）</th><th>2.0（阿福式）</th></tr></thead>
+      <tbody>
+        <tr><td>主色</td><td class="old">青色 teal + 灰白底</td><td class="new">紫蓝渐变 #5B6CFF → #8B5CF6 + 薰衣草渐变底</td></tr>
+        <tr><td>底栏</td><td class="old">5 个 Tab（工作台 / 案例 / 历史 / 知识库 / 问一问）</td><td class="new">4 个 Tab（工作台 / 案例 / 问小保 [中央凸起圆球] / 知识）</td></tr>
+        <tr><td>顶栏</td><td class="old">大标题滚动吸顶收起，容易闪烁</td><td class="new">首页问候头；二级页居中迷你标题 + 左返回 + 右三圆钮（提醒 / 搜索 / 设置）</td></tr>
+        <tr><td>首页结构</td><td class="old">大标题 → 待办数字 → 圆形快捷入口 → 提示条 → 双卡 → 最近案例 → 指南双卡</td><td class="new">问候 + 小保 → 渐变待办大卡（圆环）→ 三快捷胶囊 → 提示条 → 最近案例 → 合规</td></tr>
+        <tr><td>案例 / 历史</td><td class="old">页内搜索框 + 统计大卡 + 徽章标签堆叠</td><td class="new">去掉搜索框和统计大卡；案例行卡片 + 结论分布色条 + 按天分组</td></tr>
+        <tr><td>图标</td><td class="old">lucide + 自绘混用，线性风格不统一</td><td class="new">自绘 24 网格线性图标 12 枚 + 4 枚底栏图标，圆头、1.8 描边、渐变/淡紫容器</td></tr>
+        <tr><td>问小保</td><td class="old">独立 Tab + 知识库底部 FAB</td><td class="new">底栏中央圆球 + 知识库 / 案例详情悬浮「问小保」输入条，带当前病种</td></tr>
+        <tr><td>品牌感</td><td class="old">纯工具感，无吉祥物</td><td class="new">小保机器人（星标 + 盾牌）+ 问候语，空状态由小保说话</td></tr>
+        <tr><td>搜索</td><td class="old">各页面分散搜索框</td><td class="new">唯一全局搜索浮层（顶栏放大镜），命令面板式分组 + 键盘操作</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== 07 实施计划 ===== -->
+<section>
+  <div class="sec-head"><span class="no">07</span><h2>确认后怎么落地</h2><p>五个里程碑，先设计后代码，不打包</p></div>
+  <div class="steps">
+    <div class="step-card"><b>设计 Token + 图标</b><span>新建 <code>src/app-design.css</code> 的紫蓝渐变 token（保留旧变量名做映射）；新建 <code>src/components/icons/</code> 四枚底栏图标 + 12 枚功能图标，替换 lucide 引用。</span></div>
+    <div class="step-card"><b>壳层与底栏</b><span>重写 Layout：4 Tab 底栏（中央问小保圆球）、AppBar 三圆钮、背景渐变与毛玻璃；浮层（搜索 / 提醒）样式跟上。</span></div>
+    <div class="step-card"><b>首页 + 案例 + 历史</b><span>工作台问候头 + 渐变待办大卡 + 三胶囊 + 最近案例；案例列表与历史 2.0 行卡片；评估历史并入路由但不进底栏。</span></div>
+    <div class="step-card"><b>详情 + 表单 + 知识 + 问小保</b><span>详情三分区与头卡、表单步骤条、知识库结论卡 + 悬浮问小保输入条、问小保空状态与模型胶囊。</span></div>
+    <div class="step-card"><b>设置 + 动效验收</b><span>设置页卡片分组、模型多条编辑；全站弹簧 / 淡入统一；构建 + 412px 无头冒烟（无溢出、无报错），等明确指令再打包。</span></div>
+  </div>
+</section>
+
+<p class="foot">保鉴 · 智能核保 2.0 设计稿 · 参考蚂蚁阿福移动端视觉范式 · 本稿仅为设计提案，未改动现有代码<br>确认方向（或指出要改的页面 / 图标）后再开始实施</p>
+</div>
+</body>
+</html>

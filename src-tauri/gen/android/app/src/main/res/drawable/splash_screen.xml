@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 冷启动预览背景（Android 12 以下）：淡紫渐变 + 居中品牌标识，切到 WebView 启动页时颜色一致不闪白。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:type="linear"
+                android:startColor="@color/splash_bg_start"
+                android:centerColor="@color/splash_bg_center"
+                android:endColor="@color/splash_bg_end" />
+        </shape>
+    </item>
+    <item
+        android:width="132dp"
+        android:height="132dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo" />
+</layer-list>

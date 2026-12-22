@@ -1,0 +1,6 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 基础主题：冷启动先显示品牌启动背景，WebView 接管后由页面内启动页无缝衔接 -->
+    <style name="Theme.uw_assistant" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+    </style>
+</resources>

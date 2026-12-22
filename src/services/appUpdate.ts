@@ -1,0 +1,151 @@
+// APP 在线更新：从 GitHub Latest Release 读取版本信息，Rust 流式下载 APK，Android 原生插件调起系统安装器。
+// GitHub 仓库通过 VITE_GITHUB_REPO（owner/repo）配置；未配置时静默跳过。
+// EXPORTS: AppRelease, isNewerVersion, fetchLatestRelease, downloadUpdateApk, installUpdateApk
+import { APP_VERSION, GITHUB_REPO } from '@/lib/brand';
+import { isTauri, tauriInvoke } from '@/lib/platform';
+
+export interface AppRelease {
+  version: string;
+  tag: string;
+  name: string;
+  notes: string[];
+  publishedAt: string;
+  apkUrl: string;
+  apkSize: number;
+  sha256?: string;
+  htmlUrl: string;
+}
+
+export interface UpdateProgressPayload {
+  downloaded: number;
+  total: number;
+}
+
+interface GhAsset {
+  name?: string;
+  browser_download_url?: string;
+  size?: number;
+  digest?: string;
+}
+
+interface GhRelease {
+  tag_name?: string;
+  name?: string;
+  body?: string;
+  html_url?: string;
+  published_at?: string;
+  assets?: GhAsset[];
+  draft?: boolean;
+  prerelease?: boolean;
+}
+
+/** 只比较数字段（v0.5.1 / 0.5.1-beta 都按 0.5.1 处理） */
+function versionParts(v: string): number[] {
+  return v.trim().replace(/^v/i, '').split(/[-+]/)[0].split('.').map((n) => Number.parseInt(n, 10) || 0);
+}
+
+export function isNewerVersion(latest: string, current: string): boolean {
+  const a = versionParts(latest);
+  const b = versionParts(current);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+function parseNotes(body?: string): string[] {
+  if (!body) return [];
+  return body
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*+•]|\d+[.)]|#+)\s*/, '').replace(/\*\*/g, '').trim())
+    .filter(Boolean)
+    .slice(0, 12);
+}
+
+function pickApkAsset(assets: GhAsset[]): GhAsset | undefined {
+  const apks = assets.filter((a) => a.browser_download_url && /\.apk($|\?)/i.test(a.name ?? ''));
+  return (
+    apks.find((a) => /(arm64|aarch64|universal)/i.test(a.name ?? '') && !/x86/i.test(a.name ?? ''))
+    ?? apks[0]
+  );
+}
+
+/** 查询 GitHub 最新正式版；没有更新（或最新版是草稿/预发布）返回 null */
+export async function fetchLatestRelease(): Promise<AppRelease | null> {
+  const repo = GITHUB_REPO.trim();
+  if (!repo) throw new Error('尚未配置 GitHub 更新仓库');
+
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), 15000);
+  try {
+    let res: Response;
+    try {
+      res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+        signal: ctrl.signal,
+      });
+    } catch {
+      throw new Error('无法连接更新服务器，请检查网络后重试');
+    }
+    if (res.status === 404) throw new Error('未找到发布版本，请检查 GitHub 仓库配置');
+    if (res.status === 403) throw new Error('更新检查过于频繁，请稍后再试');
+    if (!res.ok) throw new Error(`检查更新失败（HTTP ${res.status}）`);
+
+    const data = (await res.json()) as GhRelease;
+    const tag = (data.tag_name ?? '').trim();
+    if (!tag) throw new Error('更新信息格式不正确');
+    if (data.draft || data.prerelease) return null;
+
+    const version = tag.replace(/^v/i, '');
+    if (!isNewerVersion(version, APP_VERSION)) return null;
+
+    const asset = pickApkAsset(Array.isArray(data.assets) ? data.assets : []);
+    if (!asset?.browser_download_url) throw new Error('最新版本附件里没有找到 APK 安装包');
+
+    const digest = asset.digest?.startsWith('sha256:') ? asset.digest.slice(7) : undefined;
+
+    return {
+      version,
+      tag,
+      name: data.name?.trim() || `保鉴 v${version}`,
+      notes: parseNotes(data.body),
+      publishedAt: data.published_at ?? '',
+      apkUrl: asset.browser_download_url,
+      apkSize: asset.size ?? 0,
+      sha256: digest,
+      htmlUrl: data.html_url ?? '',
+    };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** 下载更新包到应用缓存目录（Rust 侧流式写盘 + SHA-256 校验，下载进度通过事件回传） */
+export async function downloadUpdateApk(
+  release: AppRelease,
+  onProgress: (downloaded: number, total: number) => void,
+): Promise<string> {
+  if (!isTauri()) throw new Error('当前环境不支持应用内安装');
+  const { listen } = await import('@tauri-apps/api/event');
+  const unlisten = await listen<UpdateProgressPayload>('update-progress', (e) => {
+    onProgress(e.payload.downloaded ?? 0, e.payload.total ?? 0);
+  });
+  try {
+    return await tauriInvoke<string>('download_update', {
+      url: release.apkUrl,
+      sha256: release.sha256 ?? null,
+    });
+  } finally {
+    unlisten();
+  }
+}
+
+/** 调起 Android 系统安装器；未授权「安装未知应用」时抛错 permission_required */
+export async function installUpdateApk(path: string): Promise<void> {
+  if (!isTauri()) throw new Error('当前环境不支持应用内安装');
+  await tauriInvoke<void>('install_update_apk', { path });
+}

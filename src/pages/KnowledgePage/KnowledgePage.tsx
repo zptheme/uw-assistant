@@ -1,0 +1,431 @@
+// 核保知识库（保鉴 2.0 · 对话式检索）：渐变「试试查」卡（SwapText）+ 热门病种胶囊
+// → 结果卡（疾病名 + 规则徽章 + 分险种结论 + 要补资料 + 可折叠库内原文 + 复制/分享）
+// → 底部白色胶囊输入条 + 渐变圆形发送钮；悬浮「问小保 · 当前病种」胶囊。
+// 检索走本地 SQLite（searchUwDiseases），零 AI 依赖；前两条结果完整展开，其余只露病名。
+// EXPORTS: default KnowledgePage
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronDown, ChevronUp, Copy, RefreshCw } from 'lucide-react';
+import { AppBar, Mascot } from '@/components/app';
+import { ConclusionBadge } from '@/components/shared';
+import { conclusionToneText } from '@/components/shared/conclusionTone';
+import {
+  AIThinkingLoader,
+  AnimatedEmpty,
+  MorphTip,
+  MorphTipGroup,
+  SwapText,
+  highlightMatch,
+} from '@/components/motion';
+import { searchUwDiseases } from '@/db/repositories';
+import { useAppStore } from '@/stores/app-store';
+import { CONCLUSION_META, type IUwDisease } from '@/data/types';
+import { diseaseProfile } from '@/domain/diseaseProfile';
+import { copyWithToast } from '@/lib/clipboard';
+import { shareWithToast, buildShareText } from '@/lib/share';
+import { haptic } from '@/lib/haptics';
+import { EASE_OUT } from '@/lib/motion';
+import { cn } from '@/lib/utils';
+import { IcArrowRight, IcSearch, IcShare, TabKnowledge } from '@/components/icons';
+
+interface KbMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  /** assistant：本次检索用的关键词（用于结果标题高亮） */
+  ask?: string;
+  items?: IUwDisease[];
+}
+
+const QUICK_ASKS = ['甲状腺结节', '高血压', '乙肝携带', '乳腺结节', '糖尿病', '肺结节'];
+let seq = 0;
+const mid = () => `kb_${Date.now().toString(36)}_${(seq++).toString(36)}`;
+
+function diseaseText(d: IUwDisease): string {
+  const p = diseaseProfile(d);
+  const rows: [string, string][] = [
+    ['核保关注', p.focus.join('、')],
+    ...p.verdicts.map((v) => [v.product, `${CONCLUSION_META[v.tier].label}${v.rate ? `（${v.rate}）` : ''}｜${v.reason}`] as [string, string]),
+    ['需要的资料', p.docs.join('、')],
+  ];
+  if (p.review) rows.push(['可申请复核', p.review]);
+  if (!p.template && d.advice) rows.push(['库内原文', d.advice]);
+  const tail = /以保险公司/.test(p.note) ? p.note : `${p.note} 正式核保结论以保险公司出具文件为准。`;
+  return buildShareText(`${d.name} · 核保参考`, rows, tail);
+}
+
+/** 一次问答的回答内容（纯计算，供初始化与追加共用） */
+function buildAnswer(q: string): KbMessage {
+  const items = searchUwDiseases(q, 5);
+  return {
+    id: mid(),
+    role: 'assistant',
+    content: items.length
+      ? `为你找到 ${items.length} 条与「${q}」相关的核保参考：`
+      : `知识库里暂时没有匹配「${q}」的条目。试试更简短的疾病名，或换一种说法。`,
+    ask: q,
+    items: items.length ? items : undefined,
+  };
+}
+
+export default function KnowledgePage() {
+  const navigate = useNavigate();
+  const ready = useAppStore((s) => s.ready);
+  const [params] = useSearchParams();
+  const initialQ = (params.get('q') ?? '').trim();
+
+  const [messages, setMessages] = useState<KbMessage[]>(() => (
+    initialQ ? [{ id: mid(), role: 'user', content: initialQ }, buildAnswer(initialQ)] : []
+  ));
+  const [input, setInput] = useState('');
+  const [searching, setSearching] = useState(false);
+  // 前两条默认展开，其余先只露病名，点开再看完整口径
+  const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 悬浮「问小保」把当前病名带过去，省掉再打一遍字
+  const lastAnswer = [...messages].reverse().find((m) => m.role === 'assistant');
+  const lastAsk = [...messages].reverse().find((m) => m.role === 'user');
+  const askTarget = lastAnswer?.items?.[0]?.name || lastAsk?.content || '';
+
+  const scrollToBottom = useCallback((instant = false) => {
+    requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (!el) return;
+      el.scrollTo({ top: el.scrollHeight, behavior: instant ? 'auto' : 'smooth' });
+    });
+  }, []);
+
+  // 软键盘展开/收起会改变可视高度：消息区被压缩后要立刻把最后一条贴回底部
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const pin = () => scrollToBottom(true);
+    vv.addEventListener('resize', pin);
+    return () => vv.removeEventListener('resize', pin);
+  }, [scrollToBottom]);
+
+  /** 点消息区即收起键盘 */
+  const closeKeyboard = useCallback(() => {
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.blur();
+  }, []);
+
+  const ask = useCallback((raw?: string) => {
+    const q = (raw ?? input).trim();
+    if (!q || searching || !ready) return;
+    haptic();
+    setMessages((prev) => [...prev, { id: mid(), role: 'user', content: q }]);
+    setInput('');
+    setSearching(true);
+    scrollToBottom();
+    window.setTimeout(() => {
+      setMessages((prev) => [...prev, buildAnswer(q)]);
+      setSearching(false);
+      haptic(8);
+      scrollToBottom();
+    }, 240);
+  }, [input, searching, ready, scrollToBottom]);
+
+  return (
+    <MorphTipGroup>
+      <div className="knowledge-screen flex h-full min-h-0 flex-col overflow-hidden">
+        <AppBar title="核保知识库" />
+
+        <div
+          ref={scrollRef}
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2"
+          onPointerDown={closeKeyboard}
+        >
+          {messages.length === 0 ? (
+            <div className="flex flex-col gap-4 pt-2">
+              {/* 空态：渐变「试试查」卡 + 热门病种胶囊 */}
+              <div className="today-card !rounded-[24px] !p-4">
+                <p className="text-[11.5px] font-semibold opacity-85">试试查</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <SwapText
+                    interval={2600}
+                    items={['甲状腺结节', '高血压', '乙肝携带', '乳腺结节', '肺结节']}
+                    className="text-[22px] font-extrabold tracking-tight"
+                  />
+                  <button
+                    type="button"
+                    aria-label="聚焦输入框"
+                    onClick={() => document.getElementById('kb-input')?.focus()}
+                    className="today-arrow"
+                  >
+                    <IcSearch size={18} />
+                  </button>
+                </div>
+                <p className="mt-1 text-[11.5px] opacity-80">点下方热门病种，或直接输入</p>
+              </div>
+
+              <section>
+                <h2 className="mb-2 px-1 text-[13px] font-bold text-ink">热门病种</h2>
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_ASKS.map((s, i) => (
+                    <motion.button
+                      key={s}
+                      type="button"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.24, ease: EASE_OUT, delay: i * 0.04 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => ask(s)}
+                      className="rounded-full border border-border bg-card px-4 py-2 text-[13px] font-medium text-ink-soft shadow-[0_4px_12px_hsl(240_40%_40%/0.05)] active:text-primary"
+                    >
+                      {s}
+                    </motion.button>
+                  ))}
+                </div>
+              </section>
+
+              <p className="flex items-start gap-1.5 px-1 pt-2 text-[11px] leading-relaxed text-ink-faint">
+                <span className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border border-current text-[0.5rem]">i</span>
+                回答整理自核保知识库，仅供展业沟通前准备，正式结论以保险公司为准。
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 pb-1">
+              <AnimatePresence initial={false}>
+                {messages.map((m) => (
+                  <motion.div
+                    key={m.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.26, ease: EASE_OUT }}
+                    className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}
+                  >
+                    <div className={`min-w-0 ${m.role === 'user' ? 'max-w-[84%]' : 'w-full'}`}>
+                      <div
+                        className={
+                          m.role === 'user'
+                            ? 'whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-[image:var(--primary-grad)] px-3.5 py-2.5 text-[13px] leading-relaxed text-primary-foreground shadow-[0_6px_16px_hsl(234_100%_68%/0.24)]'
+                            : 'whitespace-pre-wrap break-words rounded-[20px] rounded-bl-md border border-border bg-card px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-soft shadow-[var(--shadow-card)]'
+                        }
+                      >
+                        {m.content}
+                      </div>
+
+                      {m.role === 'assistant' && !m.items && (
+                        <AnimatedEmpty
+                          compact
+                          className="mt-2 rounded-[22px] border border-dashed border-border bg-card/70"
+                          icon={<TabKnowledge size={30} className="text-primary" />}
+                          title="换个关键词再试"
+                          desc="可以只输入疾病名或检查名，例如「甲状腺结节」「肺结节」"
+                        />
+                      )}
+
+                      {m.items && m.items.length > 0 && (
+                        <motion.div layout className="mt-2 space-y-2.5">
+                          {m.items.map((d, i) => {
+                            const p = diseaseProfile(d);
+                            const key = `${m.id}:${d.id}`;
+                            const open = i < 2 || !!openIds[key];
+                            const toggle = () => {
+                              haptic(10);
+                              setOpenIds((prev) => ({ ...prev, [key]: !prev[key] }));
+                            };
+
+                            if (!open) {
+                              return (
+                                <motion.button
+                                  key={d.id}
+                                  layout
+                                  type="button"
+                                  onClick={toggle}
+                                  whileTap={{ scale: 0.99 }}
+                                  transition={{ duration: 0.22, ease: EASE_OUT, layout: { duration: 0.24, ease: EASE_OUT } }}
+                                  className="m-card flex w-full items-center gap-2 px-3.5 py-3 text-left"
+                                >
+                                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
+                                    {highlightMatch(d.name, m.ask ?? '')}
+                                  </span>
+                                  {p.source === 'disease' ? (
+                                    <span className="tag-pill t-violet">病种意见</span>
+                                  ) : (
+                                    p.familyLabel !== d.name && <span className="tag-pill t-gray">{p.familyLabel}</span>
+                                  )}
+                                  <span className={cn('shrink-0 text-[11px] font-semibold', conclusionToneText(p.verdicts[0]?.tier ?? 'standard'))}>
+                                    {CONCLUSION_META[p.verdicts[0]?.tier ?? 'standard'].label}
+                                  </span>
+                                  <ChevronDown className="size-4 shrink-0 text-ink-faint" />
+                                </motion.button>
+                              );
+                            }
+
+                            return (
+                              <motion.div
+                                key={d.id}
+                                layout
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.24, ease: EASE_OUT, delay: i < 2 ? i * 0.06 : 0, layout: { duration: 0.24, ease: EASE_OUT } }}
+                                className="m-card p-4"
+                              >
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-[16px] font-bold text-ink">{highlightMatch(d.name, m.ask ?? '')}</span>
+                                  {p.source === 'disease' ? (
+                                    <MorphTip tip="病种意见：按这一病种单独给出的分险种核保口径">
+                                      <span className="tag-pill t-violet">病种意见</span>
+                                    </MorphTip>
+                                  ) : (
+                                    p.familyLabel !== d.name && (
+                                      <MorphTip tip="病类规则：该病名没有单列意见，按所属病类的通行口径给出参考">
+                                        <span className="tag-pill t-gray">{p.familyLabel}</span>
+                                      </MorphTip>
+                                    )
+                                  )}
+                                  {p.template && (
+                                    <MorphTip tip="ICD 病名：来自 ICD 编码词库的条目，结论按所属病类规则整理">
+                                      <span className="tag-pill t-gray">ICD 病名</span>
+                                    </MorphTip>
+                                  )}
+                                  {d.hot > 0 && <span className="tag-pill t-violet">常见</span>}
+                                  {i >= 2 && (
+                                    <button
+                                      type="button"
+                                      onClick={toggle}
+                                      className="ml-auto inline-flex h-7 items-center gap-0.5 rounded-full bg-muted px-2 text-[11.5px] text-ink-soft"
+                                    >
+                                      收起 <ChevronUp className="size-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+
+                                {/* 关注点：这一病种核保到底看什么 */}
+                                <p className="mt-3 text-[11px] font-semibold text-ink-faint">核保关注</p>
+                                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                  {p.focus.map((f) => (
+                                    <span key={f} className="rounded-lg bg-primary-soft px-2 py-1 text-[11px] leading-none text-accent-foreground">{f}</span>
+                                  ))}
+                                </div>
+
+                                {/* 分险种结论：每个险种一句依据 */}
+                                <div className="mt-3 space-y-2">
+                                  {p.verdicts.map((v) => (
+                                    <div key={v.product} className="flex items-start gap-2.5 rounded-2xl bg-muted px-3 py-2.5">
+                                      <span className="w-11 shrink-0 pt-0.5 text-[12px] font-bold text-ink-soft">{v.product}</span>
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <ConclusionBadge conclusion={v.tier} className="origin-left scale-90" />
+                                          {v.rate && (
+                                            <span className="rounded-full bg-card px-2 py-0.5 text-[11px] leading-none text-ink-soft">{v.rate}</span>
+                                          )}
+                                        </div>
+                                        <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">{v.reason}</p>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+
+                                <p className="mt-3 text-[11px] font-semibold text-ink-faint">需要客户提供</p>
+                                <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">{p.docs.join(' · ')}</p>
+
+                                {!p.template && d.advice && (
+                                  <details className="mt-3 rounded-2xl bg-muted px-3 py-2.5">
+                                    <summary className="cursor-pointer list-none text-[11.5px] font-semibold text-ink-soft">库内原文 · 点开查看</summary>
+                                    <p className="mt-2 whitespace-pre-wrap text-[12px] leading-relaxed text-ink-soft">{d.advice}</p>
+                                  </details>
+                                )}
+
+                                <p className="mt-2.5 rounded-xl border border-dashed border-border px-3 py-2 text-[11px] leading-relaxed text-ink-faint">
+                                  {p.note}
+                                </p>
+
+                                {p.review && (
+                                  <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-primary-soft px-3 py-2 text-[11.5px] leading-relaxed text-primary">
+                                    <RefreshCw className="mt-0.5 size-3 shrink-0" />
+                                    <span>可申请复核：{p.review}</span>
+                                  </p>
+                                )}
+
+                                <div className="mt-3 flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void copyWithToast(diseaseText(d), '已复制核保口径')}
+                                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-muted text-[12.5px] font-semibold text-ink-soft active:scale-[0.97]"
+                                  >
+                                    <Copy className="size-3.5" /> 复制
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void shareWithToast(diseaseText(d), `${d.name} · 核保参考`)}
+                                    className="cta-grad inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-semibold"
+                                  >
+                                    <IcShare size={15} /> 分享微信
+                                  </button>
+                                </div>
+                              </motion.div>
+                            );
+                          })}
+                        </motion.div>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              {searching && (
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2">
+                  <span className="rounded-[20px] rounded-bl-md border border-border bg-card px-3 py-2 text-primary">
+                    <AIThinkingLoader variant="scan" />
+                  </span>
+                  <span className="text-[13px] text-ink-faint">正在检索知识库…</span>
+                </motion.div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 底部白色胶囊输入条 + 渐变圆形发送钮 */}
+        <div className="kb-input shrink-0 border-t border-border/50 bg-card/80 px-4 pt-2.5 backdrop-blur-xl">
+          <form
+            onSubmit={(e) => { e.preventDefault(); ask(); }}
+            className="app-search h-[52px] border-transparent shadow-[0_10px_26px_hsl(234_80%_60%/0.16)]"
+          >
+            <IcSearch size={18} className="shrink-0 text-ink-faint" />
+            <input
+              id="kb-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => scrollToBottom(true)}
+              placeholder="输入疾病名，如「乳腺结节 3 级」"
+              enterKeyHint="send"
+              className="text-[14px]"
+            />
+            <button
+              type="submit"
+              aria-label="发送"
+              disabled={!input.trim() || searching || !ready}
+              className="cta-grad flex size-9 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+            >
+              <IcArrowRight size={18} />
+            </button>
+          </form>
+        </div>
+
+        {askTarget && (
+          <div className="ask-fab ask-fab--raised">
+            <button
+              type="button"
+              className="ask-fab-pill"
+              aria-label={`问小保 · ${askTarget}`}
+              onClick={() => {
+                haptic();
+                navigate(`/ai-chat?q=${encodeURIComponent(`${askTarget} 投保时核保怎么判？`)}`);
+              }}
+            >
+              <span className="flex size-[30px] items-center justify-center overflow-hidden rounded-full bg-primary-soft">
+                <Mascot size={30} small still />
+              </span>
+              <span className="ask-fab-label">问小保 · {askTarget}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </MorphTipGroup>
+  );
+}

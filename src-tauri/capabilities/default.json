@@ -1,0 +1,55 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "主窗口默认能力：核心 API + 系统通知 + 剪贴板。notification:default 含 is-permission-granted / request-permission / notify / register-listener / create-channel，是提醒送达 Windows 任务栏与 Android 通知栏的前提 —— 缺了它插件调用会被 ACL 拒绝，前端一行通知都发不出去。clipboard-manager:allow-write-text 是复制走系统剪贴板的前提（WebView 内 navigator.clipboard 在部分内核不可用）。opener:allow-open-url 带 scope 白名单：插件的 open_url 命令先过白名单，只放行官网域名（不带白名单就是全拒，表现为「打开失败」）。",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "notification:default",
+    "clipboard-manager:allow-write-text",
+    "dialog:allow-save",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://zptheme.com"
+        },
+        {
+          "url": "https://zptheme.com/*"
+        },
+        {
+          "url": "https://*.zptheme.com"
+        },
+        {
+          "url": "https://*.zptheme.com/*"
+        },
+        {
+          "url": "http://zptheme.com"
+        },
+        {
+          "url": "http://zptheme.com/*"
+        },
+        {
+          "url": "https://github.com"
+        },
+        {
+          "url": "https://github.com/*"
+        },
+        {
+          "url": "https://*.github.com/*"
+        },
+        {
+          "url": "https://*.githubusercontent.com/*"
+        }
+      ]
+    },
+    "core:app:allow-exit",
+    "core:window:allow-destroy",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-set-focus"
+  ]
+}

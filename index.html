@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover：让 env(safe-area-inset-*) 在刘海屏/手势条机型上拿到真实值，
+         否则全项目 .safe-top / safe-bottom / pb-[env(...)] 全部等于 0（顶栏内容顶进状态栏、底栏贴到手势条）。
+         interactive-widget=resizes-content：软键盘弹出时压缩视口而不是平移页面。
+         这一条只对 Chrome/Safari 生效；Android APP 里 targetSdk 35+ 强制 edge-to-edge，
+         WebView 不会自己缩，键盘高度由 MainActivity.kt 读 IME insets 注入 --kb-height（详见 use-visual-viewport.ts）。 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- 浏览器/APP 壳的状态栏与地址栏颜色跟随主题（亮/暗两套） -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f2ff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141521" />
+    <meta name="description" content="保鉴 · 智能核保：疾病核保流程、AI 辅助分析与结论留档，本机 SQLite 数据，离线可用。" />
+    <title>保鉴 · 智能核保</title>
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <style>
+      /* 首帧启动页：JS 尚未挂载时先展示，React 接管 #root 后自动替换 */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(120% 90% at 50% 0%, #f7f5ff 0%, #eef0ff 48%, #f6efff 100%);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #boot-splash .bs-mark {
+        width: 104px;
+        height: 104px;
+        border-radius: 28px;
+        box-shadow: 0 24px 46px rgba(91, 100, 246, 0.34), 0 4px 12px rgba(91, 100, 246, 0.22);
+        animation: bs-pop 0.65s cubic-bezier(0.2, 1.22, 0.34, 1) both;
+      }
+      #boot-splash .bs-name {
+        margin-top: 22px;
+        font-size: 32px;
+        font-weight: 900;
+        line-height: 1.1;
+        letter-spacing: 0.12em;
+        text-indent: 0.12em;
+        background: linear-gradient(135deg, #5063ff 0%, #8f5bff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: bs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+      }
+      #boot-splash .bs-tag {
+        margin-top: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.32em;
+        text-indent: 0.32em;
+        color: #6b6a8c;
+        animation: bs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+      }
+      #boot-splash .bs-loader {
+        margin-top: 38px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 11px;
+      }
+      #boot-splash .bs-bar {
+        position: relative;
+        width: 132px;
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(91, 100, 246, 0.14);
+        overflow: hidden;
+      }
+      #boot-splash .bs-bar::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 44%;
+        border-radius: 99px;
+        background: linear-gradient(135deg, #5b6cff 0%, #8f5bff 100%);
+        animation: bs-slide 1.25s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+      }
+      #boot-splash .bs-hint {
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        color: #9b9ab5;
+      }
+      @keyframes bs-pop { from { opacity: 0; transform: scale(0.78) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+      @keyframes bs-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes bs-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(340%); } }
+      @media (prefers-color-scheme: dark) {
+        #boot-splash { background: linear-gradient(165deg, #1a1b33 0%, #141521 48%, #1c1830 100%); }
+        #boot-splash .bs-tag { color: #a5a4c4; }
+        #boot-splash .bs-hint { color: #78779a; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .bs-mark, #boot-splash .bs-name, #boot-splash .bs-tag, #boot-splash .bs-bar::after { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot-splash" role="status" aria-label="保鉴 · 智能核保 正在启动">
+        <svg class="bs-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="bs-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5063ff" />
+              <stop offset="0.52" stop-color="#6d5bf7" />
+              <stop offset="1" stop-color="#9b5cff" />
+            </linearGradient>
+            <linearGradient id="bs-shield" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff" />
+              <stop offset="1" stop-color="#ece8ff" />
+            </linearGradient>
+            <linearGradient id="bs-pulse" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#4f63ff" />
+              <stop offset="1" stop-color="#955cff" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#bs-bg)" />
+          <circle cx="36" cy="30" r="44" fill="#fff" opacity="0.14" />
+          <circle cx="98" cy="104" r="40" fill="#ff8ad8" opacity="0.18" />
+          <path d="M60 24.5 C 67 29 75.5 31 83.5 31.7 C 84.5 55.8 80.6 74.2 60 95 C 39.4 74.2 35.5 55.8 36.5 31.7 C 44.5 31 53 29 60 24.5 Z" fill="#241a66" opacity="0.16" transform="translate(0 1.6)" />
+          <path d="M60 24.5 C 67 29 75.5 31 83.5 31.7 C 84.5 55.8 80.6 74.2 60 95 C 39.4 74.2 35.5 55.8 36.5 31.7 C 44.5 31 53 29 60 24.5 Z" fill="url(#bs-shield)" />
+          <path d="M41 59 H 49.6 L 54.2 49.4 L 60.3 69.8 L 66 52.8 L 70 59 H 78.6" fill="none" stroke="url(#bs-pulse)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M87 17.5 L 88.7 22.4 L 93.6 24.1 L 88.7 25.8 L 87 30.7 L 85.3 25.8 L 80.4 24.1 L 85.3 22.4 Z" fill="#fff" />
+        </svg>
+        <div class="bs-name">保鉴</div>
+        <div class="bs-tag">智能核保</div>
+        <div class="bs-loader">
+          <span class="bs-bar"></span>
+          <span class="bs-hint">正在加载核保知识库</span>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/index.tsx"></script>
+  </body>
+</html>

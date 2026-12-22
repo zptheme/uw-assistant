@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="cut">
+      <rect width="1024" height="1024" fill="#000000"/>
+      <path d="M512 198 C 588 240 672 260 752 266 C 760 476 726 636 512 818 C 298 636 264 476 272 266 C 352 260 436 240 512 198 Z" fill="#FFFFFF"/>
+      <path d="M350 508 H 428 L 474 414 L 534 612 L 586 456 L 624 508 H 674" fill="none" stroke="#000000" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#FFFFFF" mask="url(#cut)"/>
+  <path d="M774 188 L 789 232 L 833 247 L 789 262 L 774 306 L 759 262 L 715 247 L 759 232 Z" fill="#FFFFFF"/>
+  <circle cx="822" cy="330" r="12" fill="#FFFFFF" opacity="0.65"/>
+</svg>

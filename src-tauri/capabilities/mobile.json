@@ -1,0 +1,41 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mobile",
+  "description": "Android 端能力：核心 API、系统通知、剪贴板、另存为对话框、官网外链。必须显式声明 android 段，否则 WebView 的 Tauri 命令会被 ACL 拒绝，SQLite 无法读写。",
+  "android": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "notification:default",
+    "clipboard-manager:allow-write-text",
+    "dialog:allow-save",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://zptheme.com"
+        },
+        {
+          "url": "https://zptheme.com/*"
+        },
+        {
+          "url": "https://*.zptheme.com"
+        },
+        {
+          "url": "https://*.zptheme.com/*"
+        },
+        {
+          "url": "http://zptheme.com"
+        },
+        {
+          "url": "http://zptheme.com/*"
+        }
+      ]
+    },
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-set-focus"
+  ]
+}

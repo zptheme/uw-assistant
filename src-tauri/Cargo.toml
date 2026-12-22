@@ -1,0 +1,44 @@
+[package]
+name = "uw-assistant"
+version = "0.5.0"
+description = "保鉴 · 智能核保"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+# 修复依赖树编译：schemars 0.8.22 关闭了 indexmap 1.x 的默认特性（std），
+# 其内部 IndexMap<K, V> 会因缺少默认哈希器参数而编译失败；
+# 这里在 build 依赖链上补回 std（feature 仅在同链内统一，放 [dependencies] 无效）
+indexmap = { version = "1.9.3", features = ["std"] }
+
+[lib]
+name = "ins_toolbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "uw-assistant"
+path = "src/main.rs"
+
+[dependencies]
+# tray-icon：任务栏通知区常驻图标（桌面端）。没有它时关掉窗口就真的找不回应用，
+# 提醒通知也只能在窗口开着的时候才有意义
+tauri = { version = "2", features = ["tray-icon", "image-ico", "image-png"] }
+tauri-plugin-notification = "2"
+tauri-plugin-clipboard-manager = "2"
+# 导出文件保存对话框：WebView2 / Android WebView 里 <a download> 点击不触发下载，
+# 必须弹原生「另存为」让用户选位置，再由 save_binary_file 写盘
+tauri-plugin-dialog = "2"
+# 打开外部链接（官网）：交给系统浏览器，WebView 内的 <a target="_blank"> 在桌面端点了没反应
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+# 应用内更新：流式下载 GitHub Release 的 APK 到缓存目录，并做 SHA-256 校验
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "http2"] }
+futures-util = "0.3"
+sha2 = "0.10"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

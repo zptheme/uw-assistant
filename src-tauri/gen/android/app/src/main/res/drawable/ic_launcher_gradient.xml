@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 保鉴自适应图标背景渐变（与 2.0 品牌主色一致）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="315"
+        android:startColor="#4F63FF"
+        android:centerColor="#6D5BF7"
+        android:endColor="#9B5CFF" />
+</shape>

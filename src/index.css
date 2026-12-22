@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./tailwind-theme.css";
+@import "./app-design.css";
+@import "./typography.css";
+
+/* 路由切换顶部进度条动画（RouteProgress 组件使用） */
+@keyframes route-progress {
+  0% {
+    width: 0%;
+    opacity: 1;
+  }
+  60% {
+    width: 60%;
+    opacity: 1;
+  }
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
