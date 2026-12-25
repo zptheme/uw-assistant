@@ -1,4 +1,4 @@
-// 在线更新状态：检查版本 → 弹窗提示 → 应用内下载 APK → 调起系统安装器。
+// 在线更新状态：GitHub 检查版本 → 弹窗提示 → 应用内下载 APK（优先 OSS，失败回退 GitHub）→ 调起系统安装器。
 // 设置页「检查更新」与 Layout 启动静默检查共用这一份状态。
 // EXPORTS: useUpdateStore
 import { create } from 'zustand';

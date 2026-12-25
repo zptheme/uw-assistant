@@ -12,6 +12,13 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.4',
+    date: '12-25',
+    items: [
+      '应用内更新优先从阿里云 OSS 下载安装包，OSS 不可用时自动回退 GitHub 附件',
+    ],
+  },
+  {
     version: '0.5.3',
     date: '12-25',
     items: [

@@ -1,7 +1,8 @@
-// APP 在线更新：从 GitHub Latest Release 读取版本信息，Rust 流式下载 APK，Android 原生插件调起系统安装器。
-// GitHub 仓库通过 VITE_GITHUB_REPO（owner/repo）配置；未配置时静默跳过。
+// APP 在线更新：从 GitHub Latest Release 读取版本信息，APK 优先从阿里云 OSS 下载，失败自动回退 GitHub 附件。
+// Rust 流式下载 APK，Android 原生插件调起系统安装器。
+// GitHub 仓库通过 VITE_GITHUB_REPO（owner/repo）配置；OSS 目录通过 VITE_OSS_APK_BASE 配置。
 // EXPORTS: AppRelease, isNewerVersion, fetchLatestRelease, downloadUpdateApk, cancelUpdateDownload, installUpdateApk
-import { APP_VERSION, GITHUB_REPO } from '@/lib/brand';
+import { APP_VERSION, GITHUB_REPO, OSS_APK_BASE } from '@/lib/brand';
 import { isTauri, tauriInvoke } from '@/lib/platform';
 
 export interface AppRelease {
@@ -10,7 +11,10 @@ export interface AppRelease {
   name: string;
   notes: string[];
   publishedAt: string;
+  /** 首选下载地址：阿里云 OSS 的 apk/baojian-<版本>-arm64.apk */
   apkUrl: string;
+  /** 回退下载地址：GitHub Release 附件（OSS 未上传、不可读或校验失败时自动使用） */
+  fallbackApkUrl?: string;
   apkSize: number;
   sha256?: string;
   htmlUrl: string;
@@ -73,6 +77,17 @@ function pickApkAsset(assets: GhAsset[]): GhAsset | undefined {
   );
 }
 
+/** OSS 安装包命名约定：apk/baojian-<版本>-arm64.apk（与 GitHub Release 附件同名） */
+function buildOssApkUrl(version: string): string {
+  const safe = version.trim().replace(/[^0-9A-Za-z._-]/g, '');
+  return `${OSS_APK_BASE}/baojian-${safe}-arm64.apk`;
+}
+
+function isCancelledError(e: unknown): boolean {
+  const msg = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();
+  return msg.includes('update_cancelled') || msg.includes('取消');
+}
+
 /** 查询 GitHub 最新正式版；没有更新（或最新版是草稿/预发布）返回 null */
 export async function fetchLatestRelease(): Promise<AppRelease | null> {
   const repo = GITHUB_REPO.trim();
@@ -114,7 +129,8 @@ export async function fetchLatestRelease(): Promise<AppRelease | null> {
       name: data.name?.trim() || `保鉴 v${version}`,
       notes: parseNotes(data.body),
       publishedAt: data.published_at ?? '',
-      apkUrl: asset.browser_download_url,
+      apkUrl: buildOssApkUrl(version),
+      fallbackApkUrl: asset.browser_download_url,
       apkSize: asset.size ?? 0,
       sha256: digest,
       htmlUrl: data.html_url ?? '',
@@ -140,12 +156,30 @@ export async function downloadUpdateApk(
   downloadSeq += 1;
   const downloadId = downloadSeq;
   activeDownloadId = downloadId;
+  const urls = [release.apkUrl, release.fallbackApkUrl]
+    .filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
+  if (urls.length === 0) {
+    unlisten();
+    activeDownloadId = null;
+    throw new Error('没有可用的安装包下载地址');
+  }
+  let lastError: unknown = null;
   try {
-    return await tauriInvoke<string>('download_update', {
-      url: release.apkUrl,
-      sha256: release.sha256 ?? null,
-      id: downloadId,
-    });
+    for (let i = 0; i < urls.length; i += 1) {
+      if (i > 0) onProgress(0, release.apkSize);
+      try {
+        return await tauriInvoke<string>('download_update', {
+          url: urls[i],
+          sha256: release.sha256 ?? null,
+          id: downloadId,
+        });
+      } catch (e) {
+        // 用户主动取消时立即结束，绝不切换下载源重试
+        if (isCancelledError(e)) throw e;
+        lastError = e;
+      }
+    }
+    throw lastError ?? new Error('安装包下载失败');
   } finally {
     if (activeDownloadId === downloadId) activeDownloadId = null;
     unlisten();
