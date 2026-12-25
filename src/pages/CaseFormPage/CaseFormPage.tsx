@@ -3,7 +3,7 @@
 // 投保计划：险种单选胶囊 + 保额快捷选项胶囊。必填项齐全才能提交。
 // EXPORTS: default CaseFormPage
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Save } from 'lucide-react';
 import { useAppStore, EMPTY_CASE_FORM, type CaseForm } from '@/stores/app-store';
 import { can } from '@/lib/auth';
@@ -40,6 +40,7 @@ const FIELD = 'h-12 rounded-[14px]';
 export default function CaseFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const role = useAppStore((s) => s.role);
   const cases = useAppStore((s) => s.data.cases);
   const saveCase = useAppStore((s) => s.saveCase);
@@ -69,6 +70,30 @@ export default function CaseFormPage() {
       apply_amount: c.apply_amount, notes: c.notes,
     }));
   }, [id, ready, cases, navigate]);
+
+  // 从「问小保」报告分析卡转案例草稿：按链接参数预填主诊断、险种与备注（仅新建时生效一次）
+  const prefillDone = useRef(false);
+  const qDisease = (searchParams.get('disease') ?? '').trim();
+  const qNotes = (searchParams.get('notes') ?? '').trim();
+  const qProductRaw = (searchParams.get('product') ?? '').trim();
+  useEffect(() => {
+    if (id || !ready || prefillDone.current) return;
+    if (!qDisease && !qNotes) return;
+    prefillDone.current = true;
+    const category = qDisease ? (searchUwDiseases(qDisease, 1)[0]?.category ?? '') : '';
+    const product = PRODUCTS.includes(qProductRaw) ? qProductRaw : '';
+    queueMicrotask(() => setForm((f) => ({
+      ...f,
+      disease_name: qDisease || f.disease_name,
+      disease_category: category || f.disease_category,
+      notes: qNotes || f.notes,
+      apply_product: product || f.apply_product,
+    })));
+    if (qDisease) {
+      setKw(qDisease);
+      setPickedName(qDisease);
+    }
+  }, [id, ready, qDisease, qNotes, qProductRaw]);
 
   // 疾病名联想：敲 ≥2 个字符时检索知识库
   const hits = useMemo<IUwDisease[]>(

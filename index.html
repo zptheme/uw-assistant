@@ -16,93 +16,30 @@
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/icon.png" />
     <style>
-      /* 首帧启动页：JS 尚未挂载时先展示，React 接管 #root 后自动替换 */
+      /* 首帧占位只保留与原生冷启动一致的品牌标识，不再出现第二段文字/进度条启动页 */
       #boot-splash {
         position: fixed;
         inset: 0;
         z-index: 999;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
         background: radial-gradient(120% 90% at 50% 0%, #f7f5ff 0%, #eef0ff 48%, #f6efff 100%);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
-        -webkit-font-smoothing: antialiased;
       }
       #boot-splash .bs-mark {
-        width: 104px;
-        height: 104px;
+        width: 132px;
+        height: 132px;
         border-radius: 28px;
         box-shadow: 0 24px 46px rgba(91, 100, 246, 0.34), 0 4px 12px rgba(91, 100, 246, 0.22);
-        animation: bs-pop 0.65s cubic-bezier(0.2, 1.22, 0.34, 1) both;
       }
-      #boot-splash .bs-name {
-        margin-top: 22px;
-        font-size: 32px;
-        font-weight: 900;
-        line-height: 1.1;
-        letter-spacing: 0.12em;
-        text-indent: 0.12em;
-        background: linear-gradient(135deg, #5063ff 0%, #8f5bff 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        animation: bs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
-      }
-      #boot-splash .bs-tag {
-        margin-top: 10px;
-        font-size: 12.5px;
-        font-weight: 600;
-        letter-spacing: 0.32em;
-        text-indent: 0.32em;
-        color: #6b6a8c;
-        animation: bs-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
-      }
-      #boot-splash .bs-loader {
-        margin-top: 38px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 11px;
-      }
-      #boot-splash .bs-bar {
-        position: relative;
-        width: 132px;
-        height: 4px;
-        border-radius: 99px;
-        background: rgba(91, 100, 246, 0.14);
-        overflow: hidden;
-      }
-      #boot-splash .bs-bar::after {
-        content: '';
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 44%;
-        border-radius: 99px;
-        background: linear-gradient(135deg, #5b6cff 0%, #8f5bff 100%);
-        animation: bs-slide 1.25s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-      }
-      #boot-splash .bs-hint {
-        font-size: 11.5px;
-        letter-spacing: 0.06em;
-        color: #9b9ab5;
-      }
-      @keyframes bs-pop { from { opacity: 0; transform: scale(0.78) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-      @keyframes bs-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-      @keyframes bs-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(340%); } }
       @media (prefers-color-scheme: dark) {
         #boot-splash { background: linear-gradient(165deg, #1a1b33 0%, #141521 48%, #1c1830 100%); }
-        #boot-splash .bs-tag { color: #a5a4c4; }
-        #boot-splash .bs-hint { color: #78779a; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #boot-splash .bs-mark, #boot-splash .bs-name, #boot-splash .bs-tag, #boot-splash .bs-bar::after { animation: none; }
       }
     </style>
   </head>
   <body>
     <div id="root">
-      <div id="boot-splash" role="status" aria-label="保鉴 · 智能核保 正在启动">
+      <div id="boot-splash" role="status" aria-label="正在启动">
         <svg class="bs-mark" viewBox="0 0 120 120" aria-hidden="true">
           <defs>
             <linearGradient id="bs-bg" x1="0" y1="0" x2="1" y2="1">
@@ -127,12 +64,7 @@
           <path d="M41 59 H 49.6 L 54.2 49.4 L 60.3 69.8 L 66 52.8 L 70 59 H 78.6" fill="none" stroke="url(#bs-pulse)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M87 17.5 L 88.7 22.4 L 93.6 24.1 L 88.7 25.8 L 87 30.7 L 85.3 25.8 L 80.4 24.1 L 85.3 22.4 Z" fill="#fff" />
         </svg>
-        <div class="bs-name">保鉴</div>
-        <div class="bs-tag">智能核保</div>
-        <div class="bs-loader">
-          <span class="bs-bar"></span>
-          <span class="bs-hint">正在加载核保知识库</span>
-        </div>
+
       </div>
     </div>
     <script type="module" src="/src/index.tsx"></script>

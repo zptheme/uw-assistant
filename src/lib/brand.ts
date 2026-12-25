@@ -18,7 +18,7 @@ export const STUDIO_NAME = '子佩工作室';
 export const OFFICIAL_SITE = 'https://zptheme.com';
 
 /** 页脚展示用版本号：与 package.json / tauri.conf.json 的 version 同步维护 */
-export const APP_VERSION = '0.5.10';
+export const APP_VERSION = '0.5.11';
 
 /**
  * GitHub 仓库（owner/repo）：APP 内检查更新读取该仓库的 Latest Release。

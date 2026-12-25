@@ -11,6 +11,7 @@ import { readCurrentRole, setCurrentRole as persistRole } from '@/lib/auth';
 import type { AppRole } from '@/data/types';
 import { ROLE_META } from '@/data/types';
 import { DEFAULT_AVATAR } from '@/lib/avatar';
+import { bootMark } from '@/lib/bootPerf';
 
 export interface CaseForm {
   applicant_name: string;
@@ -132,6 +133,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       uiAvatar: getSetting('ui.avatar', DEFAULT_AVATAR) || DEFAULT_AVATAR,
     });
     get().reloadAll();
+    bootMark('store-ready');
   },
 
   reloadAll() {

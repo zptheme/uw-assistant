@@ -16,6 +16,8 @@ import { useThemeMode } from '@/lib/theme';
 import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { useHeroParallax } from '@/hooks/use-hero-parallax';
 import { notifyDueFollowups } from '@/lib/notify';
+import { bootMark, bootReport } from '@/lib/bootPerf';
+import { useBootHint } from '@/lib/bootState';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { BrandMark } from '@/components/app';
@@ -46,6 +48,7 @@ const PageLayer = ({ loc, dir, phase }: { loc: Location; dir: NavDir; phase: 'en
 export const Layout = () => {
   const ready = useAppStore((s) => s.ready);
   const init = useAppStore((s) => s.init);
+  const bootHint = useBootHint();
   const role = useAppStore((s) => s.role);
   const uiTextScale = useAppStore((s) => s.uiTextScale);
   const location = useLocation();
@@ -98,12 +101,17 @@ export const Layout = () => {
   useVisualViewport();
 
   useEffect(() => {
+    if (import.meta.env.DEV) bootMark('layout-mount');
     void init();
   }, [init]);
 
+  const bootLogged = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    void notifyDueFollowups();
+    if (import.meta.env.DEV && !bootLogged.current) { bootLogged.current = true; bootReport(); }
+    // 到期提醒不抢首屏：等首页首帧渲染完再查，避免和首屏抢主线程
+    const dueTimer = window.setTimeout(() => { void notifyDueFollowups(); }, 500);
+    return () => window.clearTimeout(dueTimer);
   }, [ready]);
 
   const checkAppUpdate = useUpdateStore((s) => s.check);
@@ -114,21 +122,12 @@ export const Layout = () => {
   }, [ready, checkAppUpdate]);
 
   if (!ready) {
+    // 只保留一个与原生冷启动一致的品牌标识，避免原生启动页之后再闪一段完整网页启动页
     return (
-      <div className="splash-screen" role="status" aria-live="polite">
-        <div className="splash-blob splash-blob-a" aria-hidden />
-        <div className="splash-blob splash-blob-b" aria-hidden />
-        <div className="splash-core">
-          <div className="splash-mark-wrap">
-            <span className="splash-ring" aria-hidden />
-            <BrandMark size={108} glow className="splash-mark" />
-          </div>
-          <h1 className="splash-name">{BRAND_NAME}</h1>
-          <p className="splash-tag">{BRAND_TAGLINE}</p>
-          <div className="splash-loader">
-            <span className="splash-bar" aria-hidden><i /></span>
-            <span className="splash-hint">正在加载核保知识库</span>
-          </div>
+      <div className="splash-screen" role="status" aria-label="正在启动">
+        <div className="splash-status">
+          <BrandMark size={132} glow className="splash-logo" />
+          {bootHint ? <p className="splash-hint">{bootHint}</p> : null}
         </div>
       </div>
     );

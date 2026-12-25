@@ -7,13 +7,16 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BookOpen, Camera, Check, ChevronDown, Cpu, DatabaseBackup, Globe, KeyRound, Loader2, Plus, ScrollText, ShieldCheck, Sparkles, Trash2, Type as TypeIcon, Users,
+  BookOpen, Check, ChevronDown, Copy, Cpu, DatabaseBackup, Eye, Globe, KeyRound, Loader2, Plus, RefreshCw, ScrollText, ShieldCheck, Sparkles, Trash2, Type as TypeIcon, Users,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useUpdateStore } from '@/stores/update-store';
 import { can, changePin, hasPin, setupPin, verifyPin } from '@/lib/auth';
 import { getAiConfig, saveAiConfig } from '@/services/aiConfig';
-import { AI_PROVIDERS, entryLabel, isEntryUsable, newModelEntry, type AiConfig, type ModelEntry } from '@/domain/ai';
+import {
+  AI_PROVIDERS, entryLabel, fetchModelList, isEntryUsable, isLikelyVisionModel, modelSupportsVision,
+  newModelEntry, testModelEntry, testVisionCapability, type AiConfig, type ModelEntry,
+} from '@/domain/ai';
 import { clearByCategories, pruneOldLogs, repos } from '@/db/repositories';
 import { CLEAR_CATEGORIES, type ClearCategory } from '@/data/schema';
 import { exportDbBytes, importDbBytes, persistNow } from '@/db/database';
@@ -30,7 +33,6 @@ import { ROLE_META, type AppRole } from '@/data/types';
 import { fmtDateTime } from '@/lib/format';
 import { saveBytes } from '@/lib/export';
 import { APP_VERSION } from '@/lib/brand';
-import { AVATAR_PRESETS, DEFAULT_AVATAR, isCustomAvatar, readAvatarFile } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -119,15 +121,13 @@ export default function SettingsPage() {
   const uiAvatar = useAppStore((s) => s.uiAvatar);
   const setMaskNames = useAppStore((s) => s.setMaskNames);
   const setTextScale = useAppStore((s) => s.setTextScale);
-  const setNickname = useAppStore((s) => s.setNickname);
-  const setSignature = useAppStore((s) => s.setSignature);
-  const setAvatar = useAppStore((s) => s.setAvatar);
   const persist = usePersistStatus();
   const [cfg, setCfg] = useState<AiConfig>(() => getAiConfig());
-  const [nickDraft, setNickDraft] = useState(uiNickname);
-  const [sigDraft, setSigDraft] = useState(uiSignature);
-  const [avatarBusy, setAvatarBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [visionTestingId, setVisionTestingId] = useState<string | null>(null);
+  const [fetchingModelsId, setFetchingModelsId] = useState<string | null>(null);
+  const [fetchedModels, setFetchedModels] = useState<Record<string, string[]>>({});
   const [openRow, setOpenRow] = useState<RowKey | null>(null);
   const [dbPath, setDbPath] = useState('');
   const [pinOld, setPinOld] = useState('');
@@ -141,52 +141,6 @@ export default function SettingsPage() {
   useEffect(() => {
     void dbFilePath().then(setDbPath);
   }, []);
-
-  useEffect(() => { setNickDraft(uiNickname); }, [uiNickname]);
-  useEffect(() => { setSigDraft(uiSignature); }, [uiSignature]);
-
-  const commitNickname = () => {
-    const next = nickDraft.trim().slice(0, 8) || '核保师';
-    if (next !== uiNickname) {
-      setNickname(next);
-      haptic(8);
-      toast.success('昵称已更新');
-    } else if (nickDraft !== next) {
-      setNickDraft(next);
-    }
-  };
-
-  const commitSignature = () => {
-    const next = sigDraft.trim().slice(0, 24);
-    if (next !== uiSignature) {
-      setSignature(next);
-      haptic(8);
-      toast.success(next ? '个性签名已更新' : '已清除个性签名');
-    } else if (sigDraft !== next) {
-      setSigDraft(next);
-    }
-  };
-
-  const pickAvatar = (value: string) => {
-    if (value === uiAvatar) return;
-    haptic();
-    setAvatar(value);
-    toast.success('头像已更新');
-  };
-
-  const uploadAvatar = async (file: File) => {
-    setAvatarBusy(true);
-    try {
-      const dataUrl = await readAvatarFile(file);
-      setAvatar(dataUrl);
-      haptic(8);
-      toast.success('头像已更新');
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '头像处理失败，请重试');
-    } finally {
-      setAvatarBusy(false);
-    }
-  };
 
   const toggleRow = (k: RowKey) => { haptic(); setOpenRow((cur) => (cur === k ? null : k)); };
 
@@ -222,6 +176,67 @@ export default function SettingsPage() {
     toast.success(`「${entryLabel(e)}」已保存`);
   };
 
+  const testModel = async (e: ModelEntry) => {
+    if (!isEntryUsable(e)) { toast.error('请先填全接口地址、模型与 API Key'); return; }
+    haptic();
+    setTestingId(e.id);
+    const r = await testModelEntry(e);
+    setTestingId(null);
+    if (r.ok) toast.success(r.message);
+    else toast.error(`连接失败：${r.message}`, { duration: 5000 });
+  };
+
+  /** 测试真实识图能力：发一张纯红小图，通过后顺手打开识图开关（保存后生效） */
+  const testVision = async (e: ModelEntry) => {
+    if (!isEntryUsable(e)) { toast.error('请先填全接口地址、模型与 API Key'); return; }
+    haptic();
+    setVisionTestingId(e.id);
+    const r = await testVisionCapability(e);
+    setVisionTestingId(null);
+    if (r.ok) {
+      updateEntryById(e.id, { vision: true });
+      toast.success(`${r.message}（已打开识图开关，保存后生效）`);
+    } else {
+      toast.error(`识图测试未通过：${r.message}`, { duration: 5500 });
+    }
+  };
+
+  /** 拉取服务商模型列表（部分服务商不支持，会提示手动填写） */
+  const fetchModels = async (e: ModelEntry) => {
+    if (!e.baseUrl.trim() || !e.apiKey.trim()) { toast.error('请先填写接口地址与 API Key'); return; }
+    haptic();
+    setFetchingModelsId(e.id);
+    const r = await fetchModelList(e);
+    setFetchingModelsId(null);
+    if (r.ok && r.models.length) {
+      setFetchedModels((prev) => ({ ...prev, [e.id]: r.models }));
+      toast.success(r.message);
+    } else {
+      toast.error(r.message || '拉取失败，请手动填写模型名', { duration: 4500 });
+    }
+  };
+
+  /** 复制一份模型配置，便于同服务商加备用模型 */
+  const duplicateModel = (e: ModelEntry) => {
+    haptic();
+    const copy = newModelEntry({
+      provider: e.provider,
+      baseUrl: e.baseUrl,
+      apiKey: e.apiKey,
+      model: e.model,
+      label: `${entryLabel(e)} 副本`.slice(0, 24),
+      vision: e.vision,
+    });
+    setCfg((c) => {
+      const idx = c.entries.findIndex((x) => x.id === e.id);
+      const entries = [...c.entries];
+      entries.splice(idx < 0 ? entries.length : idx + 1, 0, copy);
+      return { ...c, entries };
+    });
+    setFetchedModels((prev) => (prev[e.id] ? { ...prev, [copy.id]: prev[e.id] } : prev));
+    setEditingId(copy.id);
+    toast.success('已复制配置，修改后点「保存此模型」');
+  };
   const setActiveModel = (id: string) => {
     haptic();
     const next: AiConfig = { ...cfg, activeId: id };
@@ -237,6 +252,12 @@ export default function SettingsPage() {
     const next: AiConfig = { entries, activeId };
     saveAiConfig(next);
     setCfg(next);
+    setFetchedModels((prev) => {
+      if (!prev[id]) return prev;
+      const nextMap = { ...prev };
+      delete nextMap[id];
+      return nextMap;
+    });
     if (editingId === id) setEditingId(null);
     toast.success('已删除该模型');
   };
@@ -381,111 +402,6 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* 个性设置：小保头像 / 相册上传 + 昵称 + 个性签名，仅保存在本机 */}
-        <Section title="个性设置" action={<span className="text-[11px] text-ink-faint">仅保存在本机</span>}>
-          <div className="m-card p-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[13px] font-bold text-ink">头像</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-faint">选一个小保机器人，或上传照片自动裁圆</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {isCustomAvatar(uiAvatar) ? (
-                  <button
-                    type="button"
-                    onClick={() => pickAvatar(DEFAULT_AVATAR)}
-                    className="h-7 rounded-full border border-border bg-background px-2.5 text-[11px] font-semibold text-ink-soft active:scale-[0.97]"
-                  >
-                    恢复小保
-                  </button>
-                ) : null}
-                <label
-                  title="上传照片"
-                  className={cn(
-                    'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors active:scale-[0.97]',
-                    isCustomAvatar(uiAvatar) ? 'border-primary/30 bg-primary-soft text-primary' : 'border-border bg-background text-ink-soft',
-                  )}
-                >
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      if (f) void uploadAvatar(f);
-                    }}
-                  />
-                  {avatarBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
-                  <span>{isCustomAvatar(uiAvatar) ? '换照片' : '上传照片'}</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="no-scrollbar -mx-1 mt-2.5 flex gap-2 overflow-x-auto px-1 pb-1">
-              {AVATAR_PRESETS.map((p) => {
-                const v = `robot:${p.id}`;
-                const active = uiAvatar === v;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    title={p.label}
-                    aria-label={p.label}
-                    aria-pressed={active}
-                    onClick={() => pickAvatar(v)}
-                    className={cn(
-                      'relative shrink-0 rounded-full transition-transform active:scale-95',
-                      active && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
-                    )}
-                  >
-                    <UserAvatar value={v} size={46} />
-                    {active ? (
-                      <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-                        <Check className="size-2.5" strokeWidth={3.2} />
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-3.5 grid gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <Label>昵称</Label>
-                  <span className="text-[10.5px] tabular-nums text-ink-faint">{nickDraft.length}/8</span>
-                </div>
-                <Input
-                  className="h-11"
-                  value={nickDraft}
-                  maxLength={8}
-                  onChange={(e) => setNickDraft(e.target.value)}
-                  onBlur={commitNickname}
-                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                  placeholder="核保师"
-                />
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <Label>个性签名</Label>
-                  <span className="text-[10.5px] tabular-nums text-ink-faint">{sigDraft.length}/24</span>
-                </div>
-                <Input
-                  className="h-11"
-                  value={sigDraft}
-                  maxLength={24}
-                  onChange={(e) => setSigDraft(e.target.value)}
-                  onBlur={commitSignature}
-                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                  placeholder="选填，如：专业核保，安心展业"
-                />
-              </div>
-              <p className="text-[11px] leading-relaxed text-ink-faint">昵称显示在工作台问候与资料卡；签名留空时不在资料卡展示。</p>
-            </div>
-          </div>
-        </Section>
-
         {/* AI 模型配置：多条模型卡片，点开逐条编辑 */}
         <Section title={(
           <span className="flex items-center gap-1.5">
@@ -534,7 +450,7 @@ export default function SettingsPage() {
                             {active && <span className="tag-pill t-violet">默认</span>}
                           </span>
                           <span className="mt-0.5 block truncate text-[11.5px] text-ink-faint">
-                            {preset?.name ?? '自定义'} · {usable ? '可调用' : '信息未填全'}
+                            {preset?.name ?? '自定义'} · {usable ? '可调用' : '信息未填全'}{usable && modelSupportsVision(e) ? ' · 支持图片' : ''}
                           </span>
                         </span>
                         <ChevronDown className={cn('size-4 shrink-0 text-ink-faint transition-transform duration-200', editing && 'rotate-180')} />
@@ -566,10 +482,13 @@ export default function SettingsPage() {
                                   onChange={(v) => {
                                     const p = AI_PROVIDERS.find((x) => x.id === v);
                                     const keepModel = !!e.model && !!p?.models.some((m) => m.id === e.model);
+                                    const nextModel = p && p.models.length > 0 && !keepModel ? p.models[0].id : e.model;
+                                    const nextOpt = p?.models.find((m) => m.id === nextModel);
                                     updateEntryById(e.id, {
                                       provider: v,
                                       baseUrl: p?.baseUrl ?? '',
-                                      model: p && p.models.length > 0 && !keepModel ? p.models[0].id : e.model,
+                                      model: nextModel,
+                                      vision: nextOpt?.vision,
                                     });
                                   }}
                                   options={providerOptions}
@@ -588,9 +507,56 @@ export default function SettingsPage() {
                                 <ModelPicker
                                   models={preset.models}
                                   value={e.model}
-                                  onChange={(id) => updateEntryById(e.id, { model: id })}
+                                  onChange={(id) => {
+                                    const opt = preset.models.find((m) => m.id === id);
+                                    updateEntryById(e.id, { model: id, vision: opt?.vision });
+                                  }}
                                 />
                               )}
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={!e.baseUrl.trim() || !e.apiKey.trim() || fetchingModelsId === e.id}
+                                  onClick={() => void fetchModels(e)}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-primary/35 bg-primary-soft/60 px-3 text-[11.5px] font-semibold text-primary active:scale-[0.97] disabled:opacity-40"
+                                >
+                                  {fetchingModelsId === e.id ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+                                  {fetchingModelsId === e.id ? '拉取中…' : '拉取模型列表'}
+                                </button>
+                                {fetchedModels[e.id]?.length ? (
+                                  <span className="text-[10.5px] text-ink-faint">接口返回 {fetchedModels[e.id].length} 个</span>
+                                ) : (
+                                  <span className="text-[10.5px] text-ink-faint">部分服务商不支持，可手动填写模型名</span>
+                                )}
+                              </div>
+                              {fetchedModels[e.id]?.length ? (
+                                <select
+                                  aria-label="选择拉取的模型"
+                                  value={fetchedModels[e.id].includes(e.model) ? e.model : ''}
+                                  onChange={(ev) => {
+                                    const id = ev.target.value;
+                                    if (!id) return;
+                                    updateEntryById(e.id, { model: id, vision: isLikelyVisionModel(id) });
+                                  }}
+                                  className="h-10 w-full rounded-[12px] border border-border bg-card px-3 text-[12.5px] text-ink outline-none"
+                                >
+                                  <option value="">从接口返回的模型中选择…</option>
+                                  {fetchedModels[e.id].map((id) => <option key={id} value={id}>{id}</option>)}
+                                </select>
+                              ) : null}
+                              <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-card px-3 py-2.5">
+                                <div className="min-w-0">
+                                  <p className="text-[12.5px] font-semibold text-ink">支持图片 / 报告识别</p>
+                                  <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-faint">
+                                    开启后才能在问小保上传病历与检查报告（模型本身需为视觉 / 多模态模型）
+                                  </p>
+                                </div>
+                                <Switch
+                                  checked={modelSupportsVision(e)}
+                                  onCheckedChange={(v) => updateEntryById(e.id, { vision: v })}
+                                  aria-label="支持图片识别"
+                                />
+                              </div>
                               <div className="space-y-1">
                                 <Label>接口地址（OpenAI 兼容）</Label>
                                 <Input className="h-11" value={e.baseUrl} onChange={(ev) => updateEntryById(e.id, { baseUrl: ev.target.value })} placeholder="https://…" />
@@ -609,11 +575,36 @@ export default function SettingsPage() {
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={!usable || testingId === e.id}
+                                  onClick={() => void testModel(e)}
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12.5px] font-semibold text-ink-soft active:scale-[0.97] disabled:opacity-40"
+                                >
+                                  {testingId === e.id ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                                  {testingId === e.id ? '测试中…' : '测试连通性'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={!usable || visionTestingId === e.id}
+                                  onClick={() => void testVision(e)}
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[12.5px] font-semibold text-ink-soft active:scale-[0.97] disabled:opacity-40"
+                                >
+                                  {visionTestingId === e.id ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />}
+                                  {visionTestingId === e.id ? '测试识图中…' : '测试识图'}
+                                </button>
+                                <button
+                                  type="button"
                                   disabled={active}
                                   onClick={() => setActiveModel(e.id)}
                                   className="h-9 rounded-full border border-border bg-card px-3.5 text-[12.5px] font-semibold text-ink-soft active:scale-[0.97] disabled:opacity-40"
                                 >
                                   {active ? '当前默认' : '设为默认'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => duplicateModel(e)}
+                                  className="inline-flex h-9 items-center gap-1 rounded-full border border-border bg-card px-3 text-[12.5px] font-semibold text-ink-soft active:scale-[0.97]"
+                                >
+                                  <Copy className="size-3.5" /> 复制配置
                                 </button>
                                 <button
                                   type="button"

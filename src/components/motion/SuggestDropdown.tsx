@@ -23,6 +23,8 @@ export interface SuggestDropdownProps {
   onPick: (item: SuggestItem) => void;
   /** 展开方向：默认贴在输入框下方；底部固定的输入条用 top 向上展开 */
   placement?: 'bottom' | 'top';
+  /** 列表底部提示文案（例如「上下滑动查看更多相关词」） */
+  hint?: string;
   className?: string;
 }
 
@@ -52,9 +54,10 @@ export function highlightMatch(text: string, query: string): React.ReactNode {
   );
 }
 
-export function SuggestDropdown({ items, query, onPick, placement = 'bottom', className }: SuggestDropdownProps) {
+export function SuggestDropdown({ items, query, onPick, placement = 'bottom', hint, className }: SuggestDropdownProps) {
   const hlId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const up = placement === 'top';
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
@@ -70,6 +73,19 @@ export function SuggestDropdown({ items, query, onPick, placement = 'bottom', cl
   useEffect(() => {
     setActive((i) => Math.min(i, Math.max(0, items.length - 1)));
   }, [items.length]);
+
+  // 键盘上下移动时，把当前选中项滚进可视区（长列表可滑动查看）
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    if (!list) return;
+    const el = list.querySelectorAll<HTMLElement>('[role="option"]')[active];
+    if (!el) return;
+    const top = el.offsetTop;
+    const bottom = top + el.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [active, open, items.length]);
 
   // 键盘：焦点在输入框里，监听挂 window 捕获阶段，命中后阻止表单提交
   useEffect(() => {
@@ -126,7 +142,7 @@ export function SuggestDropdown({ items, query, onPick, placement = 'bottom', cl
             className,
           )}
         >
-          <div className="max-h-[19rem] overflow-y-auto overscroll-contain">
+          <div ref={listRef} className="kb-suggest-scroll max-h-[min(21rem,42dvh)] overflow-y-auto overscroll-contain">
             {items.map((it, i) => {
               const on = i === active;
               return (
@@ -167,6 +183,12 @@ export function SuggestDropdown({ items, query, onPick, placement = 'bottom', cl
               );
             })}
           </div>
+          {hint && (
+            <div className="mt-1 flex items-center justify-center gap-1 border-t border-border/60 px-2 pb-1 pt-1.5 text-[10px] font-medium tracking-wide text-ink-faint">
+              <span className="inline-block h-1 w-1 rounded-full bg-primary/50" aria-hidden />
+              {hint}
+            </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

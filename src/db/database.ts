@@ -16,6 +16,7 @@ import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { loadPersistedDbDetailed, savePersistedDb } from './persist';
 import { runMigrations } from './migrations';
 import { bootMark } from '@/lib/bootPerf';
+import { setBootHint } from '@/lib/bootState';
 import {
   markPersistDirty,
   markPersistFailed,
@@ -62,6 +63,52 @@ export function nowIso(): string {
   return new Date().toISOString();
 }
 
+// ── 预置知识库快照 ────────────────────────────────────────────────────
+// 首次安装不再在设备上逐条执行 14974 条 INSERT + 全量重写建议（真机首次要等近十秒）。
+// 构建时把迁移完成后的空业务库导出并 gzip 成 public/db/knowledge-base.db.gz（约 1.6 MB，原库 14.5 MB）：
+//   · 本机已有库（ok / error / corrupt）：完全不走快照，保护模式语义不变；
+//   · 本机没有库（empty）：优先加载并解压快照，再照常跑 runMigrations（版本一致时全部跳过）；
+//   · 快照缺失 / 解压不支持 / 校验不通过：静默回退到原来的逐条迁移路径，不影响可用性。
+const SNAPSHOT_FILE = 'db/knowledge-base.db.gz';
+const SNAPSHOT_VERSION = 10;
+const EXPECTED_DISEASES = 14974;
+
+function snapshotUrl(): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base.endsWith('/') ? base : `${base}/`}${SNAPSHOT_FILE}`;
+}
+
+async function fetchBundledSnapshot(): Promise<Uint8Array | null> {
+  try {
+    if (typeof DecompressionStream === 'undefined') return null;
+    const res = await fetch(snapshotUrl(), { cache: 'force-cache' });
+    if (!res.ok || !res.body) return null;
+    // 静态服务器若已按 Content-Encoding: gzip 透明解压，body 本身就是原始 SQLite 字节
+    const alreadyDecoded = /gzip/i.test(res.headers.get('content-encoding') ?? '');
+    const stream = alreadyDecoded ? res.body : res.body.pipeThrough(new DecompressionStream('gzip'));
+    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+    if (buf.length < 1024 * 1024 || !isSqliteBytes(buf)) return null;
+    return buf;
+  } catch (e) {
+    console.warn('[db] 预置知识库快照加载失败，回退到逐条初始化：', e);
+    return null;
+  }
+}
+
+/** 快照必须包含完整知识库与足够新的迁移版本，否则宁可不使用 */
+function snapshotUsable(candidate: Database): boolean {
+  try {
+    const c = candidate.exec('SELECT COUNT(*) FROM uw_diseases');
+    const count = Number(c[0]?.values?.[0]?.[0] ?? 0);
+    if (count < EXPECTED_DISEASES) return false;
+    const v = candidate.exec('SELECT MAX(version) FROM migrations');
+    const maxVersion = Number(v[0]?.values?.[0]?.[0] ?? 0);
+    return maxVersion >= SNAPSHOT_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 打开本地数据库（幂等，可并发调用）。
  * ⚠️ 应用入口会**先于 React 渲染**调用它：读 WASM 引擎、读库文件、跑迁移这些事跟首屏渲染
@@ -73,23 +120,43 @@ export async function initDatabase(): Promise<void> {
   if (opening) return opening;
   opening = (async () => {
     bootMark('db:init-start');
-    if (!SQL) {
-      SQL = await initSqlJs({
-        locateFile: () => wasmUrl,
-      });
-      bootMark('db:wasm');
-    }
+    // 冷启动加速：WASM 引擎编译与读库文件互不依赖，并行启动，耗时取两者较大值而不是相加
+    const wasmPromise = SQL
+      ? null
+      : initSqlJs({ locateFile: () => wasmUrl });
     // ⚠️ 读库失败 ≠ 没有库。此前两者都当空库处理，用户一写入就把原文件覆盖了 —— 一次权限
     //    异常/OPFS 超时就等于毁库。现在 error/corrupt 直接进保护模式：内存里照常建空库让应用
     //    可用，但**拒绝写盘**（persistNow 会拦），原文件原封不动，界面给出明确提示。
-    const loaded = await loadPersistedDbDetailed();
+    const loadedPromise = loadPersistedDbDetailed();
+    const loaded = await loadedPromise;
     bootMark('db:read-file');
+    if (wasmPromise) {
+      SQL = await wasmPromise;
+      bootMark('db:wasm');
+    }
     if (loaded.status === 'error' || loaded.status === 'corrupt') {
       protectedReason = loaded.error ?? '读取数据库文件失败';
       setPersistProtection(protectedReason);
       console.error('[db] 进入保护模式：', protectedReason);
     }
-    db = loaded.bytes && loaded.bytes.length > 0 ? new SQL.Database(loaded.bytes) : new SQL.Database();
+    let baseBytes = loaded.bytes;
+    let usedSnapshot = false;
+    if (loaded.status === 'empty') {
+      // 全新安装：先提示，再尝试加载预置知识库快照（几百毫秒）；快照不可用时回退到逐条迁移
+      setBootHint('首次初始化知识库…');
+      const snap = await fetchBundledSnapshot();
+      if (snap) {
+        const candidate = new SQL.Database(snap);
+        const ok = snapshotUsable(candidate);
+        candidate.close();
+        if (ok) {
+          baseBytes = snap;
+          usedSnapshot = true;
+        }
+      }
+    }
+    db = baseBytes && baseBytes.length > 0 ? new SQL.Database(baseBytes) : new SQL.Database();
+    if (usedSnapshot) bootMark('db:snapshot');
     const migrated = await runMigrations(db);
     bootMark('db:migrate');
     // ⚠️ 只有「本次真的跑了迁移」才立刻整库导出写盘。
@@ -120,6 +187,7 @@ export async function initDatabase(): Promise<void> {
     await opening;
   } finally {
     opening = null;
+    setBootHint('');
   }
 }
 

@@ -4,9 +4,11 @@
 // 检索走本地 SQLite（searchUwDiseases），零 AI 依赖；前两条结果完整展开，其余只露病名。
 // EXPORTS: default KnowledgePage
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ChevronUp, Copy, RefreshCw, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Check, ChevronDown, ChevronUp, Copy, History, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { AppBar, Mascot } from '@/components/app';
 import { ConclusionBadge } from '@/components/shared';
 import { conclusionToneText } from '@/components/shared/conclusionTone';
@@ -27,6 +29,7 @@ import { diseaseProfile } from '@/domain/diseaseProfile';
 import { copyWithToast } from '@/lib/clipboard';
 import { shareWithToast, buildShareText } from '@/lib/share';
 import { haptic } from '@/lib/haptics';
+import { readPref, writePref } from '@/lib/prefs';
 import { EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { IcArrowRight, IcSearch, IcWechat, TabKnowledge } from '@/components/icons';
@@ -39,6 +42,16 @@ interface KbMessage {
   ask?: string;
   items?: IUwDisease[];
 }
+
+interface FavDisease {
+  id: string;
+  name: string;
+}
+
+const RECENT_KEY = 'kb.recent.v1';
+const FAV_KEY = 'kb.favorites.v1';
+const MAX_RECENT = 8;
+const MAX_COMPARE = 4;
 
 const QUICK_ASKS = ['甲状腺结节', '高血压', '乙肝携带', '乳腺结节', '糖尿病', '肺结节'];
 let seq = 0;
@@ -70,6 +83,20 @@ function buildAnswer(q: string): KbMessage {
     items: items.length ? items : undefined,
   };
 }
+/** 多病种对比的可分享文本：按病种并列各险种口径、关注点与所需资料 */
+function compareText(list: IUwDisease[]): string {
+  const lines: string[] = [`【多病种核保对比】${list.map((d) => d.name).join(' vs ')}`];
+  for (const d of list) {
+    const p = diseaseProfile(d);
+    lines.push('', `■ ${d.name}`, `核保关注：${p.focus.join('、') || '—'}`);
+    for (const v of p.verdicts) {
+      lines.push(`${v.product}：${CONCLUSION_META[v.tier].label}${v.rate ? `（${v.rate}）` : ''}｜${v.reason}`);
+    }
+    lines.push(`需要资料：${p.docs.join('、') || '—'}`);
+  }
+  lines.push('', '以上为知识库整理，仅供展业沟通参考，正式核保结论以保险公司出具文件为准。');
+  return lines.join('\n');
+}
 
 export default function KnowledgePage() {
   const navigate = useNavigate();
@@ -82,6 +109,21 @@ export default function KnowledgePage() {
   ));
   const [input, setInput] = useState('');
   const [searching, setSearching] = useState(false);
+  // 最近查询 / 收藏病种（本机偏好持久化）；多病种对比（当前会话内存）
+  const [recent, setRecent] = useState<string[]>(() => {
+    const base = readPref<string[]>(RECENT_KEY, []);
+    if (!initialQ) return Array.isArray(base) ? base.slice(0, MAX_RECENT) : [];
+    const next = [initialQ, ...base.filter((x) => x !== initialQ)].slice(0, MAX_RECENT);
+    writePref(RECENT_KEY, next);
+    return next;
+  });
+  const [favorites, setFavorites] = useState<FavDisease[]>(() => {
+    const base = readPref<FavDisease[]>(FAV_KEY, []);
+    return Array.isArray(base) ? base.filter((x) => x && x.id && x.name) : [];
+  });
+  const [compareMap, setCompareMap] = useState<Record<string, IUwDisease>>({});
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareDiffOnly, setCompareDiffOnly] = useState(false);
   // 输入联想：聚焦且有内容时在输入条上方展开；中文输入法组词期间先不查，避免拼音串触发无结果
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -124,6 +166,11 @@ export default function KnowledgePage() {
     const q = (raw ?? input).trim();
     if (!q || searching || !ready) return;
     haptic();
+    setRecent((prev) => {
+      const next = [q, ...prev.filter((x) => x !== q)].slice(0, MAX_RECENT);
+      writePref(RECENT_KEY, next);
+      return next;
+    });
     // 发起检索先收起联想和键盘，把屏幕让给结果
     setSuggestOpen(false);
     setComposing(false);
@@ -142,6 +189,34 @@ export default function KnowledgePage() {
     }, 240);
   }, [input, searching, ready, scrollToBottom]);
 
+  /** 收藏 / 取消收藏病种 */
+  const toggleFavorite = useCallback((d: IUwDisease) => {
+    haptic();
+    setFavorites((prev) => {
+      const has = prev.some((x) => x.id === d.id);
+      const next = has ? prev.filter((x) => x.id !== d.id) : [{ id: d.id, name: d.name }, ...prev].slice(0, 30);
+      writePref(FAV_KEY, next);
+      return next;
+    });
+  }, []);
+
+  /** 加入 / 移出多病种对比（最多 4 个） */
+  const toggleCompare = useCallback((d: IUwDisease) => {
+    haptic();
+    setCompareMap((prev) => {
+      if (prev[d.id]) {
+        const next = { ...prev };
+        delete next[d.id];
+        return next;
+      }
+      if (Object.keys(prev).length >= MAX_COMPARE) {
+        toast(`最多同时对比 ${MAX_COMPARE} 个病种`);
+        return prev;
+      }
+      return { ...prev, [d.id]: d };
+    });
+  }, []);
+
   /** 新对话：清空当前问答记录、展开状态与输入草稿，回到空态 */
   const newChat = useCallback(() => {
     chatRunRef.current += 1;
@@ -152,17 +227,48 @@ export default function KnowledgePage() {
     setInput('');
     setSuggestOpen(false);
     setComposing(false);
+    setCompareMap({});
+    setCompareOpen(false);
     inputRef.current?.blur();
     scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  /** 输入联想只查病名，最多 6 条；随输入实时更新 */
+  const compareList = useMemo(() => Object.values(compareMap), [compareMap]);
+  const compareProfiles = useMemo(() => compareList.map((d) => ({ d, p: diseaseProfile(d) })), [compareList]);
+  const compareProducts = ['寿险', '重疾险', '医疗险', '防癌险', '意外险'];
+  const diffProducts = useMemo(() => compareProducts.filter((prod) => new Set(
+    compareProfiles.map(({ p }) => {
+      const v = p.verdicts.find((x) => x.product === prod);
+      return v ? `${v.tier}|${v.rate ?? ''}` : 'none';
+    }),
+  ).size > 1), [compareProfiles]);
+  const focusHasDiff = useMemo(() => new Set(compareProfiles.map(({ p }) => p.focus.join('、'))).size > 1, [compareProfiles]);
+  const docsHasDiff = useMemo(() => new Set(compareProfiles.map(({ p }) => p.docs.join(' · '))).size > 1, [compareProfiles]);
+  const hasCompareDiff = diffProducts.length > 0 || focusHasDiff || docsHasDiff;
+
+  /** 热门病种动态排序：最近查过 / 收藏过的病种排前面，其余保持默认顺序 */
+  const hotAsks = useMemo(() => {
+    const score = (name: string) => {
+      let s = 0;
+      const ri = recent.findIndex((q) => q.includes(name) || name.includes(q));
+      if (ri >= 0) s += (MAX_RECENT - ri) * 2;
+      if (favorites.some((f) => f.name === name || f.name.includes(name) || name.includes(f.name))) s += 6;
+      return s;
+    };
+    return QUICK_ASKS.map((name, i) => ({ name, i, s: score(name) }))
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .map((x) => x.name);
+  }, [recent, favorites]);
+
+  // 输入框聚焦期间给根节点打标：部分 ROM 不触发 kb-open 时也能靠它隐藏底栏、收紧底部空白
+  useEffect(() => () => document.documentElement.classList.remove('kb-focus'), []);
+  /** 输入联想只查病名，最多 40 条（可上下滑动查看）；随输入实时更新 */
   const suggestions = useMemo<SuggestItem[]>(() => {
     if (!ready || composing || !suggestOpen) return [];
     const q = input.trim();
     if (!q) return [];
     try {
-      return suggestUwDiseases(q, 6).map((d) => ({
+      return suggestUwDiseases(q, 40).map((d) => ({
         id: d.id,
         label: d.name,
         meta: d.category || undefined,
@@ -189,15 +295,29 @@ export default function KnowledgePage() {
       <div className="knowledge-screen flex h-full min-h-0 flex-col overflow-hidden">
         <AppBar
           title="核保知识库"
-          action={messages.length > 0 ? (
-            <button
-              type="button"
-              onClick={newChat}
-              aria-label="开始新对话"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-[11.5px] font-semibold text-ink-soft active:scale-[0.96]"
-            >
-              <RefreshCw className="size-3.5" /> 新对话
-            </button>
+          action={(messages.length > 0 || compareList.length > 0) ? (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {compareList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { haptic(); setCompareOpen(true); }}
+                  aria-label="多病种对比"
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-primary-soft px-2.5 text-[11.5px] font-bold text-primary active:scale-[0.96]"
+                >
+                  对比 {compareList.length}
+                </button>
+              )}
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={newChat}
+                  aria-label="开始新对话"
+                  className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-[11.5px] font-semibold text-ink-soft active:scale-[0.96]"
+                >
+                  <RefreshCw className="size-3.5" /> 新对话
+                </button>
+              )}
+            </div>
           ) : undefined}
         />
 
@@ -232,7 +352,7 @@ export default function KnowledgePage() {
               <section>
                 <h2 className="mb-2 px-1 text-[13px] font-bold text-ink">热门病种</h2>
                 <div className="flex flex-wrap gap-2">
-                  {QUICK_ASKS.map((s, i) => (
+                  {hotAsks.map((s, i) => (
                     <motion.button
                       key={s}
                       type="button"
@@ -248,6 +368,74 @@ export default function KnowledgePage() {
                   ))}
                 </div>
               </section>
+
+              {recent.length > 0 && (
+                <section>
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
+                      <History className="size-3.5 text-ink-faint" /> 最近查询
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic();
+                        setRecent([]);
+                        writePref(RECENT_KEY, []);
+                      }}
+                      className="text-[11.5px] font-medium text-ink-faint active:text-primary"
+                    >
+                      清空
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recent.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => ask(q)}
+                        className="rounded-full border border-border bg-card/80 px-3.5 py-1.5 text-[12.5px] font-medium text-ink-soft active:text-primary"
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {favorites.length > 0 && (
+                <section>
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
+                      <Star className="size-3.5 fill-amber-400 text-amber-500" /> 我的收藏
+                    </h2>
+                    <span className="text-[11px] text-ink-faint">{favorites.length} 个病种</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {favorites.map((f) => (
+                      <span key={f.id} className="inline-flex items-center rounded-full border border-border bg-card/80 pl-3.5 pr-1 text-[12.5px] font-medium text-ink-soft">
+                        <button type="button" onClick={() => ask(f.name)} className="py-1.5 pr-1.5 active:text-primary">
+                          {f.name}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`取消收藏 ${f.name}`}
+                          onClick={() => {
+                            haptic();
+                            setFavorites((prev) => {
+                              const next = prev.filter((x) => x.id !== f.id);
+                              writePref(FAV_KEY, next);
+                              return next;
+                            });
+                          }}
+                          className="grid size-5 place-items-center rounded-full text-ink-faint active:scale-90"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <p className="flex items-start gap-1.5 px-1 pt-2 text-[11px] leading-relaxed text-ink-faint">
                 <span className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border border-current text-[0.5rem]">i</span>
@@ -298,29 +486,55 @@ export default function KnowledgePage() {
                             };
 
                             if (!open) {
+                              const fav = favorites.some((f) => f.id === d.id);
+                              const inCompare = !!compareMap[d.id];
                               return (
-                                <motion.button
+                                <motion.div
                                   key={d.id}
                                   layout
-                                  type="button"
-                                  onClick={toggle}
-                                  whileTap={{ scale: 0.99 }}
                                   transition={{ duration: 0.22, ease: EASE_OUT, layout: { duration: 0.24, ease: EASE_OUT } }}
-                                  className="m-card flex w-full items-center gap-2 px-3.5 py-3 text-left"
+                                  className="m-card flex w-full items-center gap-1.5 px-3 py-2"
                                 >
-                                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
-                                    {highlightMatch(d.name, m.ask ?? '')}
-                                  </span>
-                                  {p.source === 'disease' ? (
-                                    <span className="tag-pill t-violet">病种意见</span>
-                                  ) : (
-                                    p.familyLabel !== d.name && <span className="tag-pill t-gray">{p.familyLabel}</span>
-                                  )}
-                                  <span className={cn('shrink-0 text-[11px] font-semibold', conclusionToneText(p.verdicts[0]?.tier ?? 'standard'))}>
-                                    {CONCLUSION_META[p.verdicts[0]?.tier ?? 'standard'].label}
-                                  </span>
-                                  <ChevronDown className="size-4 shrink-0 text-ink-faint" />
-                                </motion.button>
+                                  <button
+                                    type="button"
+                                    onClick={toggle}
+                                    className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
+                                  >
+                                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
+                                      {highlightMatch(d.name, m.ask ?? '')}
+                                    </span>
+                                    {p.source === 'disease' ? (
+                                      <span className="tag-pill t-violet">病种意见</span>
+                                    ) : (
+                                      p.familyLabel !== d.name && <span className="tag-pill t-gray">{p.familyLabel}</span>
+                                    )}
+                                    <span className={cn('shrink-0 text-[11px] font-semibold', conclusionToneText(p.verdicts[0]?.tier ?? 'standard'))}>
+                                      {CONCLUSION_META[p.verdicts[0]?.tier ?? 'standard'].label}
+                                    </span>
+                                    <ChevronDown className="size-4 shrink-0 text-ink-faint" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={fav ? `取消收藏 ${d.name}` : `收藏 ${d.name}`}
+                                    aria-pressed={fav}
+                                    onClick={() => toggleFavorite(d)}
+                                    className="grid size-7 shrink-0 place-items-center rounded-full bg-muted active:scale-90"
+                                  >
+                                    <Star className={cn('size-3.5', fav ? 'fill-amber-400 text-amber-500' : 'text-ink-faint')} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={inCompare ? `移出对比 ${d.name}` : `加入对比 ${d.name}`}
+                                    aria-pressed={inCompare}
+                                    onClick={() => toggleCompare(d)}
+                                    className={cn(
+                                      'grid size-7 shrink-0 place-items-center rounded-full active:scale-90',
+                                      inCompare ? 'bg-primary text-primary-foreground' : 'bg-muted text-ink-faint',
+                                    )}
+                                  >
+                                    {inCompare ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+                                  </button>
+                                </motion.div>
                               );
                             }
 
@@ -352,15 +566,48 @@ export default function KnowledgePage() {
                                     </MorphTip>
                                   )}
                                   {d.hot > 0 && <span className="tag-pill t-violet">常见</span>}
-                                  {i >= 2 && (
-                                    <button
-                                      type="button"
-                                      onClick={toggle}
-                                      className="ml-auto inline-flex h-7 items-center gap-0.5 rounded-full bg-muted px-2 text-[11.5px] text-ink-soft"
-                                    >
-                                      收起 <ChevronUp className="size-3.5" />
-                                    </button>
-                                  )}
+                                  <div className="ml-auto flex items-center gap-1">
+                                    {(() => {
+                                      const fav = favorites.some((f) => f.id === d.id);
+                                      const inCompare = !!compareMap[d.id];
+                                      return (
+                                        <>
+                                          <button
+                                            type="button"
+                                            aria-label={fav ? '取消收藏' : '收藏病种'}
+                                            aria-pressed={fav}
+                                            onClick={() => toggleFavorite(d)}
+                                            className="grid size-7 place-items-center rounded-full bg-muted active:scale-90"
+                                          >
+                                            <Star className={cn('size-3.5', fav ? 'fill-amber-400 text-amber-500' : 'text-ink-faint')} />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            aria-label={inCompare ? '移出对比' : '加入对比'}
+                                            aria-pressed={inCompare}
+                                            onClick={() => toggleCompare(d)}
+                                            className={cn(
+                                              'inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11.5px] font-semibold active:scale-95',
+                                              inCompare ? 'bg-primary text-primary-foreground' : 'bg-muted text-ink-soft',
+                                            )}
+                                          >
+                                            {inCompare ? <Check className="size-3" /> : <Plus className="size-3" />}
+                                            对比
+                                          </button>
+                                        </>
+                                      );
+                                    })()}
+                                    {i >= 2 && (
+                                      <button
+                                        type="button"
+                                        onClick={toggle}
+                                        aria-label="收起"
+                                        className="inline-flex h-7 items-center gap-0.5 rounded-full bg-muted px-2 text-[11.5px] text-ink-soft"
+                                      >
+                                        收起 <ChevronUp className="size-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
 
                                 {/* 关注点：这一病种核保到底看什么 */}
@@ -460,8 +707,8 @@ export default function KnowledgePage() {
               id="kb-input"
               value={input}
               onChange={(e) => { setInput(e.target.value); setSuggestOpen(true); }}
-              onFocus={() => { setSuggestOpen(true); scrollToBottom(true); }}
-              onBlur={() => { setSuggestOpen(false); setComposing(false); }}
+              onFocus={() => { document.documentElement.classList.add('kb-focus'); setSuggestOpen(true); scrollToBottom(true); }}
+              onBlur={() => { document.documentElement.classList.remove('kb-focus'); setSuggestOpen(false); setComposing(false); }}
               onCompositionStart={() => setComposing(true)}
               onCompositionEnd={(e) => { setComposing(false); setInput(e.currentTarget.value); setSuggestOpen(true); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }}
@@ -500,9 +747,162 @@ export default function KnowledgePage() {
               query={input.trim()}
               onPick={pickSuggestion}
               placement="top"
+              hint={suggestions.length > 5 ? `共 ${suggestions.length} 个相关词 · 上下滑动查看` : undefined}
             />
           </form>
         </div>
+
+        {/* 多病种对比半屏：portal 到 body，避免被页面层 / 底栏遮挡 */}
+        {createPortal(
+        <AnimatePresence>
+          {compareOpen && compareList.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[85] flex flex-col justify-end bg-black/45 backdrop-blur-[2px]"
+              onClick={() => setCompareOpen(false)}
+            >
+              <motion.div
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
+                className="flex max-h-[88%] flex-col overflow-hidden rounded-t-[28px] bg-card shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 pb-3 pt-4">
+                  <div className="min-w-0">
+                    <h3 className="text-[16px] font-bold text-ink">多病种对比</h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <p className="text-[11px] text-ink-faint">已选 {compareList.length} 个 · 最多 {MAX_COMPARE} 个</p>
+                      <button
+                        type="button"
+                        aria-pressed={compareDiffOnly}
+                        onClick={() => { haptic(); setCompareDiffOnly((v) => !v); }}
+                        className={cn(
+                          'inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[10.5px] font-semibold transition-colors active:scale-95',
+                          compareDiffOnly
+                            ? 'border-primary/40 bg-primary-soft text-primary'
+                            : 'border-border bg-card text-ink-soft',
+                        )}
+                      >
+                        {compareDiffOnly && <Check className="size-3" />} 只看差异
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void shareWithToast(compareText(compareList), '多病种核保对比')}
+                      className="cta-grad inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold active:scale-95"
+                    >
+                      <IcWechat size={13} /> 分享
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="关闭对比"
+                      onClick={() => setCompareOpen(false)}
+                      className="grid size-8 place-items-center rounded-full bg-muted text-ink-soft active:scale-90"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1 overflow-auto px-4 pt-3">
+                  <div className="overflow-clip rounded-[18px] border border-border">
+                    <table className="w-full border-separate border-spacing-0 text-left" style={{ minWidth: 120 + compareList.length * 168 }}>
+                      <thead className="sticky top-0 z-20">
+                        <tr>
+                          <th className="sticky left-0 z-30 w-[64px] min-w-[64px] border-b border-r border-border bg-muted px-2 py-2.5 text-[11px] font-bold text-ink-faint">项目</th>
+                          {compareProfiles.map(({ d, p }) => (
+                            <th key={d.id} className="min-w-[168px] border-b border-r border-border bg-muted px-3 py-2.5 align-top last:border-r-0">
+                              <div className="flex items-start justify-between gap-1">
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-bold leading-snug text-ink">{d.name}</p>
+                                  <p className="mt-0.5 text-[10px] font-medium text-ink-faint">
+                                    {p.source === 'disease' ? '病种意见' : p.familyLabel}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  aria-label={`移出对比 ${d.name}`}
+                                  onClick={() => toggleCompare(d)}
+                                  className="grid size-5 shrink-0 place-items-center rounded-full bg-card text-ink-faint active:scale-90"
+                                >
+                                  <X className="size-3" />
+                                </button>
+                              </div>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(!compareDiffOnly || focusHasDiff) && (
+                          <tr>
+                            <td className="sticky left-0 z-10 border-b border-r border-border bg-card px-2 py-2.5 align-top text-[11px] font-bold text-ink-soft">核保关注</td>
+                            {compareProfiles.map(({ d, p }) => (
+                              <td key={d.id} className="border-b border-r border-border px-3 py-2.5 align-top text-[11.5px] leading-relaxed text-ink-soft last:border-r-0">
+                                {p.focus.join('、') || '—'}
+                              </td>
+                            ))}
+                          </tr>
+                        )}
+                        {compareProducts
+                          .filter((prod) => !compareDiffOnly || diffProducts.includes(prod))
+                          .map((prod) => (
+                            <tr key={prod}>
+                              <td className="sticky left-0 z-10 border-b border-r border-border bg-card px-2 py-2.5 align-top text-[11px] font-bold text-ink-soft">{prod}</td>
+                              {compareProfiles.map(({ d, p }) => {
+                                const v = p.verdicts.find((x) => x.product === prod);
+                                return (
+                                  <td key={d.id} className="border-b border-r border-border px-3 py-2.5 align-top last:border-r-0">
+                                    {v ? (
+                                      <>
+                                        <ConclusionBadge conclusion={v.tier} className="origin-left scale-90" />
+                                        {v.rate && <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] leading-none text-ink-soft">{v.rate}</span>}
+                                        <p className="mt-1.5 text-[11px] leading-relaxed text-ink-soft">{v.reason}</p>
+                                      </>
+                                    ) : (
+                                      <span className="text-[11px] text-ink-faint">—</span>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        {(!compareDiffOnly || docsHasDiff) && (
+                          <tr>
+                            <td className="sticky left-0 z-10 border-b border-r border-border bg-card px-2 py-2.5 align-top text-[11px] font-bold text-ink-soft">需要资料</td>
+                            {compareProfiles.map(({ d, p }) => (
+                              <td key={d.id} className="border-b border-r border-border px-3 py-2.5 align-top text-[11px] leading-relaxed text-ink-soft last:border-r-0">
+                                {p.docs.join(' · ') || '—'}
+                              </td>
+                            ))}
+                          </tr>
+                        )}
+                        {compareDiffOnly && !hasCompareDiff && (
+                          <tr>
+                            <td colSpan={compareProfiles.length + 1} className="bg-card px-3 py-9 text-center text-[12px] leading-relaxed text-ink-faint">
+                              所选病种各险种核保口径一致，暂无差异项
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div className="shrink-0 border-t border-border/70 bg-card px-4 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5">
+                  <p className="text-[11px] leading-relaxed text-ink-faint">
+                    对比口径整理自核保知识库，仅供展业沟通参考；正式结论以保险公司审核为准。点卡片上的「对比」可继续增减病种。
+                  </p>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+          document.body,
+        )}
 
         {askTarget && (
           <div className="ask-fab ask-fab--raised">

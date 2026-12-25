@@ -44,8 +44,9 @@ export const MIGRATIONS: Migration[] = [
         source TEXT DEFAULT '内置',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
       )`,
-      `CREATE INDEX IF NOT EXISTS idx_uw_diseases_category ON uw_diseases(category)`,
-      `CREATE INDEX IF NOT EXISTS idx_uw_diseases_name ON uw_diseases(name)`,
+      // 注意：uw_diseases 的两个索引不在这里建。首次安装会连续写入 14974 行，
+      // 先建索引会让每一行插入都维护 B-tree；统一放到 v10（数据落完后再建），
+      // 已有库的索引由 v1 建过，v10 用 IF NOT EXISTS 安全跳过。
       // 核保案例：一次「带病投保预判」的完整输入
       `CREATE TABLE IF NOT EXISTS uw_cases (
         id TEXT PRIMARY KEY, external_id TEXT NOT NULL DEFAULT '',
@@ -182,6 +183,16 @@ export const MIGRATIONS: Migration[] = [
       // 旧版「清空数据」曾允许把内置知识库一并软删；升级到这里统一复活，
       // 之后清空数据只处理案例 / 日志 / 设置，不再包含 uw_diseases。
       `UPDATE uw_diseases SET deleted_at = NULL WHERE deleted_at IS NOT NULL`,
+    ],
+  },
+  {
+    version: 10,
+    name: 'v10-uw-disease-indexes',
+    statements: [
+      // 首批 14974 条落库完成后再建索引（v1 新建库不再提前建）；
+      // 已有库在 v1 已建过同名索引，IF NOT EXISTS 直接跳过。
+      `CREATE INDEX IF NOT EXISTS idx_uw_diseases_category ON uw_diseases(category)`,
+      `CREATE INDEX IF NOT EXISTS idx_uw_diseases_name ON uw_diseases(name)`,
     ],
   },
 ];
