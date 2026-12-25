@@ -294,7 +294,7 @@ export default function SettingsPage() {
     clearByCategories(clearCats, false);
     reloadAll();
     setClearDialog(false);
-    toast.success('已清空所选类别（软删除，可从备份恢复）');
+    toast.success('已清空所选类别（核保知识库已保留，可从备份恢复）');
   };
 
   const counts = useMemo(() => ({
@@ -389,15 +389,37 @@ export default function SettingsPage() {
                 <p className="text-[13px] font-bold text-ink">头像</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-ink-faint">选一个小保机器人，或上传照片自动裁圆</p>
               </div>
-              {isCustomAvatar(uiAvatar) ? (
-                <button
-                  type="button"
-                  onClick={() => pickAvatar(DEFAULT_AVATAR)}
-                  className="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-ink-soft active:scale-[0.97]"
+              <div className="flex shrink-0 items-center gap-1.5">
+                {isCustomAvatar(uiAvatar) ? (
+                  <button
+                    type="button"
+                    onClick={() => pickAvatar(DEFAULT_AVATAR)}
+                    className="h-7 rounded-full border border-border bg-background px-2.5 text-[11px] font-semibold text-ink-soft active:scale-[0.97]"
+                  >
+                    恢复小保
+                  </button>
+                ) : null}
+                <label
+                  title="上传照片"
+                  className={cn(
+                    'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors active:scale-[0.97]',
+                    isCustomAvatar(uiAvatar) ? 'border-primary/30 bg-primary-soft text-primary' : 'border-border bg-background text-ink-soft',
+                  )}
                 >
-                  恢复小保
-                </button>
-              ) : null}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) void uploadAvatar(f);
+                    }}
+                  />
+                  {avatarBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
+                  <span>{isCustomAvatar(uiAvatar) ? '换照片' : '上传照片'}</span>
+                </label>
+              </div>
             </div>
 
             <div className="no-scrollbar -mx-1 mt-2.5 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -426,26 +448,6 @@ export default function SettingsPage() {
                   </button>
                 );
               })}
-              <label
-                title="上传照片"
-                className={cn(
-                  'flex size-11 shrink-0 cursor-pointer flex-col items-center justify-center rounded-full border border-dashed text-[9px] font-semibold transition-colors',
-                  isCustomAvatar(uiAvatar) ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-background text-ink-faint',
-                )}
-              >
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) void uploadAvatar(f);
-                  }}
-                />
-                {avatarBusy ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
-                <span className="mt-0.5">{isCustomAvatar(uiAvatar) ? '已换' : '上传'}</span>
-              </label>
             </div>
 
             <div className="mt-3.5 grid gap-3">
@@ -789,7 +791,7 @@ export default function SettingsPage() {
               icon={<Trash2 className="size-[18px]" />}
               label="清空数据"
               tone="destructive"
-              summary="按类别软删除，可从备份恢复"
+              summary="按类别软删除，知识库始终保留"
               onClick={() => toggleRow('clear')}
               expanded={openRow === 'clear'}
             />
@@ -809,6 +811,13 @@ export default function SettingsPage() {
                     </span>
                   </label>
                 ))}
+              </div>
+              <div className="mt-2.5 flex items-start gap-2 rounded-[14px] border border-primary/15 bg-primary-soft/60 px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
+                <BookOpen className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                <span>
+                  <b className="font-semibold text-ink">核保知识库 {counts.knowledge.toLocaleString()} 条不会被清空</b>
+                  <span className="mt-0.5 block text-ink-faint">知识库随版本内置，是固定数据资产；清空数据只影响案例、日志和设置。</span>
+                </span>
               </div>
               <div className="mt-3 flex justify-end">
                 <button
@@ -909,7 +918,7 @@ export default function SettingsPage() {
       <ConfirmDialog
         open={clearDialog}
         title="确认清空所选类别？"
-        description={`将清空：${clearCats.map((c) => CLEAR_CATEGORIES.find((x) => x.key === c)?.label).join('、')}。建议先导出备份。`}
+        description={`将清空：${clearCats.map((c) => CLEAR_CATEGORIES.find((x) => x.key === c)?.label).join('、')}。核保知识库不会被清空，建议先导出备份。`}
         confirmText="确认清空"
         destructive
         onOpenChange={setClearDialog}

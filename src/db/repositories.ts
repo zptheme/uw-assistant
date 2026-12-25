@@ -52,7 +52,8 @@ export function setSetting(key: string, value: unknown): void {
 
 // ── 清空数据（口径由 data/schema.ts 的 clearCategory 单源派生）────────
 export function clearByCategories(categories: ClearCategory[], hard: boolean): void {
-  const tables = clearTables(categories);
+  // 双重保险：内置核保知识库永不被清空（schema 已标 never，这里再兜底排除）
+  const tables = clearTables(categories).filter((t) => t !== 'uw_diseases');
   if (tables.length === 0) return;
   runInTransaction(() => {
     for (const t of tables) {

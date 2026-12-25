@@ -89,6 +89,8 @@ export default function KnowledgePage() {
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // 每次「新对话」让在途的检索定时器作废，避免清空后旧回答又冒出来
+  const chatRunRef = useRef(0);
 
   // 悬浮「问小保」把当前病名带过去，省掉再打一遍字
   const lastAnswer = [...messages].reverse().find((m) => m.role === 'assistant');
@@ -130,13 +132,29 @@ export default function KnowledgePage() {
     setInput('');
     setSearching(true);
     scrollToBottom();
+    const run = chatRunRef.current;
     window.setTimeout(() => {
+      if (chatRunRef.current !== run) return;
       setMessages((prev) => [...prev, buildAnswer(q)]);
       setSearching(false);
       haptic(8);
       scrollToBottom();
     }, 240);
   }, [input, searching, ready, scrollToBottom]);
+
+  /** 新对话：清空当前问答记录、展开状态与输入草稿，回到空态 */
+  const newChat = useCallback(() => {
+    chatRunRef.current += 1;
+    haptic();
+    setSearching(false);
+    setMessages([]);
+    setOpenIds({});
+    setInput('');
+    setSuggestOpen(false);
+    setComposing(false);
+    inputRef.current?.blur();
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
   /** 输入联想只查病名，最多 6 条；随输入实时更新 */
   const suggestions = useMemo<SuggestItem[]>(() => {
@@ -169,7 +187,19 @@ export default function KnowledgePage() {
   return (
     <MorphTipGroup>
       <div className="knowledge-screen flex h-full min-h-0 flex-col overflow-hidden">
-        <AppBar title="核保知识库" />
+        <AppBar
+          title="核保知识库"
+          action={messages.length > 0 ? (
+            <button
+              type="button"
+              onClick={newChat}
+              aria-label="开始新对话"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-[11.5px] font-semibold text-ink-soft active:scale-[0.96]"
+            >
+              <RefreshCw className="size-3.5" /> 新对话
+            </button>
+          ) : undefined}
+        />
 
         <div
           ref={scrollRef}

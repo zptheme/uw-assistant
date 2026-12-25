@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.9',
+    date: '12-25',
+    items: [
+      '「清空数据」不再删除内置核保知识库：只清案例、日志和设置，旧版误清的知识库升级后自动恢复',
+      '知识库问答顶栏新增「新对话」，设置页头像上传移到右上角更易发现，文字切换动效更清晰',
+    ],
+  },
+  {
     version: '0.5.8',
     date: '12-25',
     items: [

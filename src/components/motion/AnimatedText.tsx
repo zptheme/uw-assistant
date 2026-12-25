@@ -35,10 +35,10 @@ export function SwapText({ items, className, interval }: SwapTextProps) {
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={idx}
-          initial={{ y: '100%', opacity: 0 }}
-          animate={{ y: '0%', opacity: 1 }}
-          exit={{ y: '-100%', opacity: 0 }}
-          transition={{ duration: 0.28, ease: EASE_OUT }}
+          initial={{ y: 8, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -8, opacity: 0 }}
+          transition={{ duration: 0.26, ease: EASE_OUT }}
           className="inline-block whitespace-nowrap"
         >
           {list[idx]}

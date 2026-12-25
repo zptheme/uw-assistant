@@ -175,6 +175,15 @@ export const MIGRATIONS: Migration[] = [
       stmt.free();
     },
   },
+  {
+    version: 9,
+    name: 'v9-protect-knowledge',
+    statements: [
+      // 旧版「清空数据」曾允许把内置知识库一并软删；升级到这里统一复活，
+      // 之后清空数据只处理案例 / 日志 / 设置，不再包含 uw_diseases。
+      `UPDATE uw_diseases SET deleted_at = NULL WHERE deleted_at IS NOT NULL`,
+    ],
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

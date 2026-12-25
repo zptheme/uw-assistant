@@ -96,7 +96,7 @@ src-tauri/gen/android/app/local.properties
 *.iml
 
 # 本地用户数据（SQLite / IndexedDB 落盘，不入版本库）
-data/
+/data/
 *.db
 *.db-journal
 *.db-wal
