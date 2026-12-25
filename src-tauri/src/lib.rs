@@ -298,8 +298,52 @@ fn cancel_update_download(app: AppHandle, id: u64) -> Result<(), String> {
 
 /// 应用内更新：把 Release 的 APK 流式下载到应用缓存目录，带进度事件、取消与 SHA-256 校验。
 /// 错误信息直接给用户看，因此文案保持可读中文。
+/// 构造更新下载用的 HTTPS 客户端。
+///
+/// reqwest 0.13 的默认 `rustls` 后端会把证书校验交给 rustls-platform-verifier；
+/// 该库在 Android 上必须在 Kotlin/JNI 侧先调用 init_with_env 初始化，否则首次校验证书时
+/// `global()` 会直接 panic，导致 `download_update` 任务异常中止、前端升级弹窗永远转圈。
+/// 这里显式传入带 Mozilla 根证书的 rustls 配置，全平台不依赖系统证书库与平台校验器。
+fn build_update_client() -> Result<reqwest::Client, String> {
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let tls = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| format!("初始化 TLS 版本失败：{e}"))?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    reqwest::Client::builder()
+        .user_agent("BaoJian-Updater/1.0")
+        .tls_backend_preconfigured(tls)
+        // 连接 15s、读取 45s 无数据即判定源卡死；总时长放宽到 15 分钟，避免慢速网络下大包被中途掐断
+        .connect_timeout(std::time::Duration::from_secs(15))
+        .read_timeout(std::time::Duration::from_secs(45))
+        .timeout(std::time::Duration::from_secs(900))
+        .build()
+        .map_err(|e| format!("初始化下载失败：{e}"))
+}
+
+/// 应用内更新：把 Release 的 APK 流式下载到应用缓存目录，带进度事件、取消与 SHA-256 校验。
+/// 错误信息直接给用户看，因此文案保持可读中文。
+///
+/// 命令本身只负责等待内部任务：即使下载任务内出现 panic 也会转成错误返回，
+/// 不会再出现前端 invoke 永不返回、升级弹窗一直转圈的情况。
 #[tauri::command]
 async fn download_update(
+    app: AppHandle,
+    url: String,
+    sha256: Option<String>,
+    id: u64,
+) -> Result<String, String> {
+    let handle = tauri::async_runtime::spawn(download_update_inner(app, url, sha256, id));
+    match handle.await {
+        Ok(result) => result,
+        Err(e) => Err(format!("下载任务异常终止，请重试（{e}）")),
+    }
+}
+
+async fn download_update_inner(
     app: AppHandle,
     url: String,
     sha256: Option<String>,
@@ -308,7 +352,7 @@ async fn download_update(
     use futures_util::StreamExt;
     use sha2::{Digest, Sha256};
     use std::io::Write;
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
     if !url.starts_with("https://") {
         return Err("更新地址必须使用 HTTPS".into());
@@ -322,14 +366,7 @@ async fn download_update(
         return Err(UPDATE_CANCELLED.into());
     }
 
-    let client = reqwest::Client::builder()
-        .user_agent("BaoJian-Updater/1.0")
-        // 连接 15s、读取 45s 无数据即判定源卡死；总时长放宽到 15 分钟，避免慢速网络下大包被中途掐断
-        .connect_timeout(Duration::from_secs(15))
-        .read_timeout(Duration::from_secs(45))
-        .timeout(Duration::from_secs(900))
-        .build()
-        .map_err(|e| format!("初始化下载失败：{e}"))?;
+    let client = build_update_client()?;
 
     // OSS 自定义域名开启了防盗链白名单（仅允许官网来源），App 下载需模拟站内来源，
     // 否则 CDN 返回 403 denied by Referer ACL。GitHub 回退源忽略该请求头。

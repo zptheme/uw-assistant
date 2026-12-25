@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.10',
+    date: '12-25',
+    items: [
+      '修复 Android 应用内更新一直转圈：下载改用内置根证书校验，异常会明确报错并可取消重试',
+      '0.5.8 及更早版本需先手动安装一次本版本，之后的版本即可在应用内直接升级',
+    ],
+  },
+  {
     version: '0.5.9',
     date: '12-25',
     items: [

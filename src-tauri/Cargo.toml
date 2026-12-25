@@ -1,6 +1,6 @@
 [package]
 name = "uw-assistant"
-version = "0.5.9"
+version = "0.5.10"
 description = "保鉴 · 智能核保"
 edition = "2021"
 
@@ -35,10 +35,14 @@ serde_json = "1"
 base64 = "0.22"
 # 应用内更新：流式下载 GitHub Release 的 APK 到缓存目录，并做 SHA-256 校验
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "http2"] }
+# 应用内更新：下载客户端改用内置 Mozilla 根证书的 rustls 配置，
+# 避免 reqwest 默认的 rustls-platform-verifier 在 Android 上因未做 JNI 初始化而在校验证书时 panic
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
+webpki-roots = "1"
 futures-util = "0.3"
 sha2 = "0.10"
 # 应用内更新支持取消下载：用 Notify 唤醒正在等待连接 / 数据块的下载任务
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["sync", "rt"] }
 
 [profile.release]
 strip = true
