@@ -343,6 +343,11 @@ export default function AiChatPage() {
     if (sending && streamingText) scrollToBottom(true);
   }, [streamingText, sending, scrollToBottom]);
 
+  // 输入框随内容自增高时，消息区同步保持贴底（避免最新消息被增高的输入框遮住）
+  useEffect(() => {
+    if (messages.length > 0) scrollToBottom(true);
+  }, [input, messages.length, scrollToBottom]);
+
   useEffect(() => () => {
     abortRef.current?.abort();
     document.documentElement.classList.remove('kb-focus');

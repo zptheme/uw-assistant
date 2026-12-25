@@ -32,6 +32,16 @@ export function readVisualViewportHeight(): number {
   return Math.max(0, Math.round(vv ? vv.height : window.innerHeight));
 }
 
+/** 只把「文字输入类」控件视为会唤起软键盘的对象（排除按钮、文件选择、勾选等） */
+function isTextEntry(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target.tagName === 'TEXTAREA') return true;
+  if (target.tagName !== 'INPUT') return false;
+  const type = (target as HTMLInputElement).type;
+  return ['text', 'search', 'email', 'number', 'tel', 'url', 'password'].includes(type);
+}
+
 export function useVisualViewport(): void {
   useEffect(() => {
     const root = document.documentElement;
@@ -39,6 +49,7 @@ export function useVisualViewport(): void {
     const coarse = window.matchMedia('(pointer: coarse)');
 
     let raf = 0;
+    let blurTimer = 0;
     let screenBase = readVisualViewportHeight();
     let baseWidth = window.innerWidth;
 
@@ -49,7 +60,14 @@ export function useVisualViewport(): void {
       const top = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
       const width = window.innerWidth;
 
-      const nativeKb = coarse.matches && typeof window.__nativeKb === 'number' ? window.__nativeKb : 0;
+      const rawNative = coarse.matches && typeof window.__nativeKb === 'number' ? window.__nativeKb : 0;
+      const dpr = window.devicePixelRatio || 1;
+      // 兼容旧原生：历史版本 __nativeKb 直接推物理像素；若数值明显大于半屏，按 DPR 折算成 CSS 像素，
+      // 避免在 3x 屏上把键盘高度放大 3 倍、把页面压成半屏（输入框与键盘之间出现 100px 左右空白）。
+      // 新原生 MainActivity 已按 density 折算，数值不会触发这里的兜底。
+      const nativeKb = rawNative > Math.max(screenBase, height) * 0.55 && dpr > 1.1
+        ? Math.round(rawNative / dpr)
+        : Math.round(rawNative);
       const widthChanged = Math.abs(width - baseWidth) > WIDTH_TOLERANCE;
       if (widthChanged) baseWidth = width;
 
@@ -70,6 +88,16 @@ export function useVisualViewport(): void {
       screenBase = readVisualViewportHeight();
       apply();
     };
+    /** 全局兜底：任意文字输入控件聚焦即标记 kb-focus，隐藏底栏并收紧底部留白 */
+    const onFocusIn = (e: FocusEvent) => {
+      if (isTextEntry(e.target)) root.classList.add('kb-focus');
+    };
+    const onFocusOut = () => {
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        if (!isTextEntry(document.activeElement)) root.classList.remove('kb-focus');
+      }, 80);
+    };
 
     apply();
     const vv = window.visualViewport;
@@ -79,15 +107,21 @@ export function useVisualViewport(): void {
     window.addEventListener('orientationchange', reset);
     // 原生键盘高度变化（Android APP）→ 重算一次 kb-open 标记
     window.addEventListener('native-kb', schedule);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(blurTimer);
       vv?.removeEventListener('resize', schedule);
       vv?.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', reset);
       window.removeEventListener('native-kb', schedule);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
       root.classList.remove('kb-open');
+      root.classList.remove('kb-focus');
       root.style.removeProperty('--app-vv-height');
       root.style.removeProperty('--app-vv-top');
     };

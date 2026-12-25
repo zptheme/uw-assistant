@@ -528,6 +528,48 @@ html.kb-focus .app-nav {
   color: var(--ink-faint);
 }
 
+/* 知识库底部输入条：上方文字随内容自增高（单行约 82px，最高约 5 行），下方工具行贴底 */
+.app-search.kb-search {
+  height: auto;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 24px;
+}
+.kb-search textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 25px;
+  max-height: 105px;
+  padding: 5px 4px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink);
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.kb-search textarea::-webkit-scrollbar {
+  display: none;
+}
+.kb-search textarea::placeholder {
+  color: var(--ink-faint);
+}
+.kb-search-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+
 /* 列表分段标题 */
 .section-head {
   display: flex;
@@ -703,14 +745,13 @@ html.kb-focus .app-nav {
 .chat-screen .chat-input {
   padding-bottom: calc(var(--app-nav-space) + 2px);
 }
-html.kb-open .chat-screen .chat-input {
-  padding-bottom: 10px;
-}html.kb-focus .chat-screen .chat-input {
+/* 键盘展开：去掉底部导航预留与 safe-area，只留 8px 呼吸位，输入框紧贴键盘 */
+html.kb-open .chat-screen .chat-input,
+html.kb-focus .chat-screen .chat-input {
+  padding-top: 8px;
   padding-bottom: 8px;
 }
-html.kb-focus .chat-screen .chat-input .chat-model-row {
-  display: none;
-}
+html.kb-focus .chat-screen .chat-input .chat-model-row,
 html.kb-open .chat-screen .chat-input .chat-model-row {
   display: none;
 }
@@ -719,9 +760,9 @@ html.kb-open .chat-screen .chat-input .chat-model-row {
 .knowledge-screen .kb-input {
   padding-bottom: calc(var(--app-nav-space) + 2px);
 }
-html.kb-open .knowledge-screen .kb-input {
-  padding-bottom: 10px;
-}html.kb-focus .knowledge-screen .kb-input {
+html.kb-open .knowledge-screen .kb-input,
+html.kb-focus .knowledge-screen .kb-input {
+  padding-top: 8px;
   padding-bottom: 8px;
 }
 
@@ -1154,6 +1195,15 @@ html.kb-open .knowledge-screen .kb-input {
 .kb-suggest-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: hsl(from var(--primary) h s l / 0.32);
+}
+/* 多病种对比表：横竖可滑（首列吸附、表头吸顶），隐藏滚动条保持干净 */
+.compare-scroll {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.compare-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* 启动页：与原生冷启动图同尺寸同位置，静态展示，不再多一段动画/文字启动页 */

@@ -50,7 +50,8 @@ export function AIChatComposer({
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+    // 空值固定单行高度，避免长 placeholder 换行把空输入框撑高；高度按整行对齐，封顶 5 行不露半行
+    el.style.height = `${value ? Math.min(el.scrollHeight, 114) : 26}px`;
   }, [value]);
 
   const ready = Boolean(value.trim()) || canSendWithoutText;
@@ -63,28 +64,10 @@ export function AIChatComposer({
     <form
       onSubmit={(e) => { e.preventDefault(); submit(); }}
       className={cn(
-        'flex items-end gap-1.5 rounded-[26px] border border-border bg-card py-1.5 pl-2 pr-1.5 shadow-[0_10px_26px_hsl(234_80%_60%/0.16)] transition-colors focus-within:border-primary/45',
+        'rounded-[24px] border border-border bg-card px-2.5 pb-2 pt-2 shadow-[0_10px_26px_hsl(234_80%_60%/0.16)] transition-colors focus-within:border-primary/45',
         className,
       )}
     >
-      {onAttach ? (
-        <button
-          type="button"
-          aria-label="上传病历或检查报告"
-          title="上传病历 / 检查报告"
-          disabled={attaching || attachDisabled}
-          onClick={onAttach}
-          className="mb-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft/70 text-primary transition-transform active:scale-90 disabled:opacity-40"
-        >
-          {attaching ? (
-            <span className="size-4 animate-spin rounded-full border-2 border-primary/25 border-t-primary" aria-hidden />
-          ) : (
-            <Paperclip className="size-[17px]" strokeWidth={2.2} aria-hidden />
-          )}
-        </button>
-      ) : (
-        <Sparkles className="mb-2.5 ml-2 size-4 shrink-0 text-primary/70" aria-hidden />
-      )}
       <textarea
         ref={ref}
         rows={1}
@@ -100,52 +83,74 @@ export function AIChatComposer({
         }}
         placeholder={placeholder}
         enterKeyHint="send"
-        className="max-h-[132px] min-h-[38px] flex-1 resize-none bg-transparent py-2 text-[0.9375rem] leading-relaxed text-ink outline-none placeholder:text-ink-faint"
+        className="block max-h-[114px] min-h-[26px] w-full resize-none overflow-y-auto overscroll-contain bg-transparent px-1.5 pb-0 pt-1 text-[0.9375rem] leading-[22px] text-ink outline-none placeholder:text-ink-faint"
       />
-      <motion.button
-        type={sending && onStop ? 'button' : 'submit'}
-        aria-label={sending && onStop ? '停止生成' : '发送'}
-        onClick={sending && onStop ? onStop : undefined}
-        disabled={sending && onStop ? false : (!ready || sending || sendDisabled)}
-        whileTap={(ready || (sending && onStop)) && !sendDisabled ? { scale: 0.9 } : undefined}
-        transition={SPRING_SNAPPY}
-        className={cn(
-          'cta-grad mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40',
-          sending && onStop && 'ring-2 ring-primary/25',
+      <div className="mt-1 flex items-center justify-between gap-2 px-0.5">
+        {onAttach ? (
+          <button
+            type="button"
+            aria-label="上传病历或检查报告"
+            title="上传病历 / 检查报告"
+            disabled={attaching || attachDisabled}
+            onClick={onAttach}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft/70 text-primary transition-transform active:scale-90 disabled:opacity-40"
+          >
+            {attaching ? (
+              <span className="size-4 animate-spin rounded-full border-2 border-primary/25 border-t-primary" aria-hidden />
+            ) : (
+              <Paperclip className="size-[17px]" strokeWidth={2.2} aria-hidden />
+            )}
+          </button>
+        ) : (
+          <span className="grid size-9 shrink-0 place-items-center text-primary/70" aria-hidden>
+            <Sparkles className="size-4" />
+          </span>
         )}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          {sending ? (
-            <motion.span
-              key={onStop ? 'stop' : 'loading'}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              className="flex"
-            >
-              {onStop ? (
-                <Square className="size-3.5 fill-current" strokeWidth={0} />
-              ) : (
-                <motion.span
-                  className="size-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-                />
-              )}
-            </motion.span>
-          ) : (
-            <motion.span
-              key="send"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="flex"
-            >
-              <ArrowUp className="size-4" strokeWidth={2.6} />
-            </motion.span>
+        <motion.button
+          type={sending && onStop ? 'button' : 'submit'}
+          aria-label={sending && onStop ? '停止生成' : '发送'}
+          onClick={sending && onStop ? onStop : undefined}
+          disabled={sending && onStop ? false : (!ready || sending || sendDisabled)}
+          whileTap={(ready || (sending && onStop)) && !sendDisabled ? { scale: 0.9 } : undefined}
+          transition={SPRING_SNAPPY}
+          className={cn(
+            'cta-grad ml-auto flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40',
+            sending && onStop && 'ring-2 ring-primary/25',
           )}
-        </AnimatePresence>
-      </motion.button>
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {sending ? (
+              <motion.span
+                key={onStop ? 'stop' : 'loading'}
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                className="flex"
+              >
+                {onStop ? (
+                  <Square className="size-3.5 fill-current" strokeWidth={0} />
+                ) : (
+                  <motion.span
+                    className="size-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+                  />
+                )}
+              </motion.span>
+            ) : (
+              <motion.span
+                key="send"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="flex"
+              >
+                <ArrowUp className="size-4" strokeWidth={2.6} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
+      </div>
     </form>
   );
 }

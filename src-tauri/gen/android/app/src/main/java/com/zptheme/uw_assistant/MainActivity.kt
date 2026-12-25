@@ -48,7 +48,10 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  /** 两条来源取较大值：IME insets（Android 11+ 标准）+ visibleDisplayFrame 差值（旧 ROM 兜底），再 clamp 到屏高 45% */
+  /** 两条来源取较大值：IME insets（Android 11+ 标准）+ visibleDisplayFrame 差值（旧 ROM 兜底），再 clamp 到屏高 45%
+   *  注意：Android View 的 insets 是物理像素，Web 侧 visualViewport 是 CSS 像素；
+   *  这里必须除以 density 再推给 Web，否则 3x 屏会把键盘高度放大 3 倍（页面被压成半屏、输入框与键盘间出现大片空白）。
+   */
   private fun measureKeyboard(decor: View): Int {
     var imeKb = 0
     var bars = 0
@@ -65,8 +68,10 @@ class MainActivity : TauriActivity() {
     // 护栏：键盘再大也不超过屏高 45%（软键盘通常 25~40%）。超了必是误判，
     // 宁可少扣也不能把整页裁成 0 高度白屏。
     val cap = (decor.rootView.height * 0.45f).toInt()
-    val kb = raw.coerceIn(0, cap)
-    return if (kb >= threshold) kb else 0
+    val kbPx = raw.coerceIn(0, cap)
+    val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+    val kbCss = Math.round(kbPx / density)
+    return if (kbCss >= threshold) kbCss else 0
   }
 
   override fun onWebViewCreate(webView: WebView) {

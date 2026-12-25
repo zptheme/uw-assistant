@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.12',
+    date: '12-25',
+    items: [
+      '键盘弹起更贴合：修复软键盘高度偏差与输入框上方/下方多余留白，输入框随内容 1~5 行自适应，工具栏固定在下方（知识库与问小保一致）',
+      '多病种对比表支持左右滑动：项目首列始终固定，上下滑动时表头吸顶',
+    ],
+  },
+  {
     version: '0.5.11',
     date: '12-25',
     items: [

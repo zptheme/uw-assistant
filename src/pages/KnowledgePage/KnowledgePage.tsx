@@ -130,7 +130,7 @@ export default function KnowledgePage() {
   // 前两条默认展开，其余先只露病名，点开再看完整口径
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   // 每次「新对话」让在途的检索定时器作废，避免清空后旧回答又冒出来
   const chatRunRef = useRef(0);
 
@@ -146,6 +146,19 @@ export default function KnowledgePage() {
       el.scrollTo({ top: el.scrollHeight, behavior: instant ? 'auto' : 'smooth' });
     });
   }, []);
+
+  // 输入框随内容自增高（单行 52px，最高约 5 行）；增高后让结果区继续贴底
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const before = el.offsetHeight;
+    el.style.height = 'auto';
+    // 空值固定单行高度，避免长 placeholder 换行把空输入框撑高；高度按整行对齐，封顶 5 行不露半行
+    const next = input ? Math.min(el.scrollHeight, 105) : 25;
+    el.style.height = `${next}px`;
+    el.style.overflowY = input && el.scrollHeight > 105 ? 'auto' : 'hidden';
+    if (next > before) scrollToBottom(true);
+  }, [input, scrollToBottom]);
 
   // 软键盘展开/收起会改变可视高度：消息区被压缩后要立刻把最后一条贴回底部
   useEffect(() => {
@@ -699,20 +712,25 @@ export default function KnowledgePage() {
         <div className="kb-input relative z-30 shrink-0 border-t border-border/50 bg-card/80 px-4 pt-2.5 backdrop-blur-xl">
           <form
             onSubmit={(e) => { e.preventDefault(); ask(); }}
-            className="app-search relative h-[52px] border-transparent shadow-[0_10px_26px_hsl(234_80%_60%/0.16)]"
+            className="app-search kb-search relative border-transparent shadow-[0_10px_26px_hsl(234_80%_60%/0.16)]"
           >
-            <IcSearch size={18} className="shrink-0 text-ink-faint" />
-            <input
+            <textarea
               ref={inputRef}
               id="kb-input"
+              rows={1}
               value={input}
               onChange={(e) => { setInput(e.target.value); setSuggestOpen(true); }}
               onFocus={() => { document.documentElement.classList.add('kb-focus'); setSuggestOpen(true); scrollToBottom(true); }}
               onBlur={() => { document.documentElement.classList.remove('kb-focus'); setSuggestOpen(false); setComposing(false); }}
               onCompositionStart={() => setComposing(true)}
               onCompositionEnd={(e) => { setComposing(false); setInput(e.currentTarget.value); setSuggestOpen(true); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }}
-              placeholder="输入疾病名，如「乳腺结节 3 级」"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  ask();
+                }
+              }}
+              placeholder="输入疾病名，如乳腺结节 3 级"
               enterKeyHint="search"
               autoComplete="off"
               autoCorrect="off"
@@ -721,27 +739,31 @@ export default function KnowledgePage() {
               aria-autocomplete="list"
               aria-expanded={suggestions.length > 0}
               aria-label="输入疾病名检索核保知识库"
-              className="text-[14px]"
             />
-            {input && (
-              <button
-                type="button"
-                aria-label="清空输入"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={clearInput}
-                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-ink-faint active:scale-90"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-            <button
-              type="submit"
-              aria-label="发送"
-              disabled={!input.trim() || searching || !ready}
-              className="cta-grad flex size-9 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
-            >
-              <IcArrowRight size={18} />
-            </button>
+            <div className="kb-search-tools">
+              <IcSearch size={18} className="ml-1 shrink-0 text-ink-faint" />
+              <div className="flex items-center gap-1.5">
+                {input && (
+                  <button
+                    type="button"
+                    aria-label="清空输入"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={clearInput}
+                    className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-ink-faint active:scale-90"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  aria-label="发送"
+                  disabled={!input.trim() || searching || !ready}
+                  className="cta-grad flex size-9 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+                >
+                  <IcArrowRight size={18} />
+                </button>
+              </div>
+            </div>
             <SuggestDropdown
               items={suggestions}
               query={input.trim()}
@@ -809,9 +831,9 @@ export default function KnowledgePage() {
                     </button>
                   </div>
                 </div>
-                <div className="min-h-0 flex-1 overflow-auto px-4 pt-3">
-                  <div className="overflow-clip rounded-[18px] border border-border">
-                    <table className="w-full border-separate border-spacing-0 text-left" style={{ minWidth: 120 + compareList.length * 168 }}>
+                {/* 表格所在层同时承担横竖滚动：首列横向吸左、表头纵向吸顶；用外边距留白，不额外包一层裁剪容器 */}
+                <div className="compare-scroll mx-4 mb-3 mt-3 min-h-0 flex-1 overflow-auto overscroll-contain rounded-[18px] border border-border">
+                  <table className="w-full border-separate border-spacing-0 text-left" style={{ minWidth: 120 + compareList.length * 168 }}>
                       <thead className="sticky top-0 z-20">
                         <tr>
                           <th className="sticky left-0 z-30 w-[64px] min-w-[64px] border-b border-r border-border bg-muted px-2 py-2.5 text-[11px] font-bold text-ink-faint">项目</th>
@@ -890,7 +912,6 @@ export default function KnowledgePage() {
                         )}
                       </tbody>
                     </table>
-                  </div>
                 </div>
                 <div className="shrink-0 border-t border-border/70 bg-card px-4 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5">
                   <p className="text-[11px] leading-relaxed text-ink-faint">

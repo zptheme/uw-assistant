@@ -34,7 +34,7 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', () => {
     const active = document.activeElement as HTMLElement | null;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
-      setTimeout(() => active.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+      setTimeout(() => active.scrollIntoView({ behavior: 'auto', block: 'nearest' }), 100);
     }
   });
 }
