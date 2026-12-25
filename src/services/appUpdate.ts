@@ -21,6 +21,7 @@ export interface AppRelease {
 }
 
 export interface UpdateProgressPayload {
+  id?: number;
   downloaded: number;
   total: number;
 }
@@ -41,6 +42,10 @@ interface GhRelease {
   assets?: GhAsset[];
   draft?: boolean;
   prerelease?: boolean;
+}
+
+function errText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e || '下载失败');
 }
 
 /** 只比较数字段（v0.5.1 / 0.5.1-beta 都按 0.5.1 处理） */
@@ -84,7 +89,7 @@ function buildOssApkUrl(version: string): string {
 }
 
 function isCancelledError(e: unknown): boolean {
-  const msg = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();
+  const msg = errText(e).toLowerCase();
   return msg.includes('update_cancelled') || msg.includes('取消');
 }
 
@@ -149,22 +154,27 @@ export async function downloadUpdateApk(
   onProgress: (downloaded: number, total: number) => void,
 ): Promise<string> {
   if (!isTauri()) throw new Error('当前环境不支持应用内安装');
-  const { listen } = await import('@tauri-apps/api/event');
-  const unlisten = await listen<UpdateProgressPayload>('update-progress', (e) => {
-    onProgress(e.payload.downloaded ?? 0, e.payload.total ?? 0);
-  });
+
+  // 先占好下载 id 再监听事件：用户刚点「立即更新」就点取消时，
+  // cancelUpdateDownload 也能拿到正确 id，不会出现取消命令空发的竞态。
   downloadSeq += 1;
   const downloadId = downloadSeq;
   activeDownloadId = downloadId;
-  const urls = [release.apkUrl, release.fallbackApkUrl]
-    .filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
-  if (urls.length === 0) {
-    unlisten();
-    activeDownloadId = null;
-    throw new Error('没有可用的安装包下载地址');
-  }
-  let lastError: unknown = null;
+  let unlisten: (() => void) | null = null;
+
   try {
+    const { listen } = await import('@tauri-apps/api/event');
+    unlisten = await listen<UpdateProgressPayload>('update-progress', (e) => {
+      // 旧下载的收尾进度不能污染新一次下载
+      if (e.payload.id != null && e.payload.id !== downloadId) return;
+      onProgress(e.payload.downloaded ?? 0, e.payload.total ?? 0);
+    });
+
+    const urls = [release.apkUrl, release.fallbackApkUrl]
+      .filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
+    if (urls.length === 0) throw new Error('没有可用的安装包下载地址');
+
+    const errors: string[] = [];
     for (let i = 0; i < urls.length; i += 1) {
       if (i > 0) onProgress(0, release.apkSize);
       try {
@@ -176,13 +186,13 @@ export async function downloadUpdateApk(
       } catch (e) {
         // 用户主动取消时立即结束，绝不切换下载源重试
         if (isCancelledError(e)) throw e;
-        lastError = e;
+        errors.push(i === 0 ? `首选下载源：${errText(e)}` : `备用下载源：${errText(e)}`);
       }
     }
-    throw lastError ?? new Error('安装包下载失败');
+    throw new Error(errors.join('；'));
   } finally {
     if (activeDownloadId === downloadId) activeDownloadId = null;
-    unlisten();
+    unlisten?.();
   }
 }
 

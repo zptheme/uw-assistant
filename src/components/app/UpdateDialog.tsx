@@ -31,7 +31,6 @@ export function UpdateDialog() {
   const downloaded = useUpdateStore((s) => s.downloaded);
   const total = useUpdateStore((s) => s.total);
   const error = useUpdateStore((s) => s.error);
-  const cancelling = useUpdateStore((s) => s.cancelling);
   const startUpdate = useUpdateStore((s) => s.startUpdate);
   const cancelDownload = useUpdateStore((s) => s.cancelDownload);
   const retryInstall = useUpdateStore((s) => s.retryInstall);
@@ -152,12 +151,10 @@ export function UpdateDialog() {
                 {phase === 'downloading' ? (
                   <button
                     type="button"
-                    disabled={cancelling}
                     onClick={() => void cancelDownload()}
-                    className="mt-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-border bg-background text-[13px] font-semibold text-ink-soft active:scale-[0.98] disabled:opacity-60"
+                    className="mt-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-border bg-background text-[13px] font-semibold text-ink-soft active:scale-[0.98]"
                   >
-                    {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-4" />}
-                    {cancelling ? '正在取消下载…' : '取消下载'}
+                    <X className="size-4" /> 取消下载
                   </button>
                 ) : null}
               </div>

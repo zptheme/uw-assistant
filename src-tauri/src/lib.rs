@@ -324,8 +324,10 @@ async fn download_update(
 
     let client = reqwest::Client::builder()
         .user_agent("BaoJian-Updater/1.0")
-        .connect_timeout(Duration::from_secs(20))
-        .timeout(Duration::from_secs(300))
+        // 连接 15s、读取 45s 无数据即判定源卡死；总时长放宽到 15 分钟，避免慢速网络下大包被中途掐断
+        .connect_timeout(Duration::from_secs(15))
+        .read_timeout(Duration::from_secs(45))
+        .timeout(Duration::from_secs(900))
         .build()
         .map_err(|e| format!("初始化下载失败：{e}"))?;
 
@@ -344,7 +346,9 @@ async fn download_update(
         .map_err(|e| e.to_string())?
         .join("updates");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let path = dir.join("baojian-update.apk");
+    // 每次下载用独立文件名，取消后马上重试也不会与旧任务写同一个文件冲突
+    let file_name = format!("baojian-update-{id}.apk");
+    let path = dir.join(&file_name);
     let mut file = fs::File::create(&path).map_err(|e| format!("创建安装包文件失败：{e}"))?;
 
     let mut hasher = Sha256::new();
@@ -362,22 +366,33 @@ async fn download_update(
             Some(None) => break,
             Some(Some(c)) => c,
         };
-        let bytes = chunk.map_err(|e| format!("下载中断：{e}"))?;
-        file.write_all(&bytes).map_err(|e| e.to_string())?;
+        let bytes = match chunk {
+            Ok(b) => b,
+            Err(e) => {
+                drop(file);
+                let _ = fs::remove_file(&path);
+                return Err(format!("下载中断：{e}"));
+            }
+        };
+        if let Err(e) = file.write_all(&bytes) {
+            drop(file);
+            let _ = fs::remove_file(&path);
+            return Err(e.to_string());
+        }
         hasher.update(&bytes);
         downloaded += bytes.len() as u64;
         if last_emit.elapsed().as_millis() >= 120 {
             last_emit = Instant::now();
             let _ = app.emit(
                 "update-progress",
-                serde_json::json!({ "downloaded": downloaded, "total": total }),
+                serde_json::json!({ "id": id, "downloaded": downloaded, "total": total }),
             );
         }
     }
     file.flush().map_err(|e| e.to_string())?;
     let _ = app.emit(
         "update-progress",
-        serde_json::json!({ "downloaded": downloaded, "total": total }),
+        serde_json::json!({ "id": id, "downloaded": downloaded, "total": total }),
     );
 
     if let Some(expected) = sha256 {
@@ -394,6 +409,22 @@ async fn download_update(
             if actual != expected {
                 let _ = fs::remove_file(&path);
                 return Err("安装包校验失败，请返回重试".into());
+            }
+        }
+    }
+
+    // 顺手清掉更早的更新缓存（不碰比本次更新的并发下载），避免缓存目录越积越大
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let older = name
+                .strip_prefix("baojian-update-")
+                .and_then(|s| s.strip_suffix(".apk"))
+                .and_then(|s| s.parse::<u64>().ok())
+                .map(|n| n < id)
+                .unwrap_or(false);
+            if older || name == "baojian-update.apk" {
+                let _ = fs::remove_file(entry.path());
             }
         }
     }

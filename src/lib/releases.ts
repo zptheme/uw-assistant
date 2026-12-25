@@ -12,6 +12,15 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.6',
+    date: '12-25',
+    items: [
+      '修复升级下载点「取消下载」后一直转圈：取消立即回到可重新更新状态，不再卡在取消中',
+      '下载更稳：备用源连接卡住会自动判定超时并提示，取消后马上重试不会与旧下载互相干扰',
+      '更新失败时同时显示首选源与备用源的具体原因，方便定位安装包是否已上传到正确地址',
+    ],
+  },
+  {
     version: '0.5.5',
     date: '12-25',
     items: [

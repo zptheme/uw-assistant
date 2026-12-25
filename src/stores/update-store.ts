@@ -21,7 +21,6 @@ interface UpdateStore {
   total: number;
   error: string | null;
   apkPath: string | null;
-  cancelling: boolean;
   check: (manual?: boolean) => Promise<void>;
   startUpdate: () => Promise<void>;
   cancelDownload: () => Promise<void>;
@@ -38,6 +37,17 @@ function isCancelled(e: unknown): boolean {
   return msg.includes('update_cancelled') || msg.includes('取消');
 }
 
+// 每次「立即更新」对应一个 run；取消或重试后旧下载的进度与结果一律忽略，
+// 避免 Rust 侧延迟返回时把界面重新拉回下载/安装状态。
+let runSeq = 0;
+
+const IDLE_DOWNLOAD_STATE = {
+  error: null as string | null,
+  progress: 0,
+  downloaded: 0,
+  apkPath: null as string | null,
+};
+
 export const useUpdateStore = create<UpdateStore>((set, get) => ({
   open: false,
   phase: 'idle',
@@ -47,7 +57,6 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   total: 0,
   error: null,
   apkPath: null,
-  cancelling: false,
 
   check: async (manual = false) => {
     const { phase } = get();
@@ -64,12 +73,8 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
         open: true,
         phase: 'available',
         release,
-        error: null,
-        progress: 0,
-        downloaded: 0,
+        ...IDLE_DOWNLOAD_STATE,
         total: release.apkSize,
-        apkPath: null,
-        cancelling: false,
       });
     } catch (e) {
       set({ phase: 'idle' });
@@ -91,29 +96,33 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
       return;
     }
 
+    const run = ++runSeq;
     set({
       phase: 'downloading',
-      error: null,
-      progress: 0,
-      downloaded: 0,
+      ...IDLE_DOWNLOAD_STATE,
       total: release.apkSize,
-      apkPath: null,
-      cancelling: false,
     });
     try {
       const path = await downloadUpdateApk(release, (downloaded, total) => {
-        set((s) => ({
-          downloaded,
-          total: total || s.total,
-          progress: total > 0 ? Math.min(1, downloaded / total) : -1,
-        }));
+        if (runSeq !== run) return;
+        set((s) => {
+          if (s.phase !== 'downloading') return s;
+          return {
+            downloaded,
+            total: total || s.total,
+            progress: total > 0 ? Math.min(1, downloaded / total) : -1,
+          };
+        });
       });
-      set({ apkPath: path, phase: 'installing', progress: 1, cancelling: false });
+      if (runSeq !== run) return;
+      set({ apkPath: path, phase: 'installing', progress: 1 });
       try {
         await installUpdateApk(path);
+        if (runSeq !== run) return;
         toast.success('已调起系统安装，请按提示完成更新');
-        set({ open: false, phase: 'idle', cancelling: false });
+        set({ open: false, phase: 'idle' });
       } catch (e) {
+        if (runSeq !== run) return;
         const msg = errText(e);
         if (msg.includes('permission_required')) {
           set({
@@ -125,30 +134,34 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
         throw e;
       }
     } catch (e) {
+      if (runSeq !== run) return;
       if (isCancelled(e)) {
         set({
           phase: 'available',
-          error: null,
-          progress: 0,
-          downloaded: 0,
+          ...IDLE_DOWNLOAD_STATE,
           total: release.apkSize,
-          apkPath: null,
-          cancelling: false,
         });
         return;
       }
-      set({ phase: 'error', error: errText(e), cancelling: false });
+      set({ phase: 'error', error: errText(e) });
     }
   },
 
   cancelDownload: async () => {
-    const { phase } = get();
+    const { phase, release } = get();
     if (phase !== 'downloading') return;
-    set({ cancelling: true });
+    // 先让界面立即回到「可重新更新」，不等 Rust 侧收尾；取消命令后台发出，
+    // 旧下载通过 runSeq 作废，不会再把界面切回下载中/弹出安装。
+    runSeq += 1;
+    set({
+      phase: 'available',
+      ...IDLE_DOWNLOAD_STATE,
+      total: release?.apkSize ?? 0,
+    });
     try {
       await cancelUpdateDownload();
+      toast.success('已取消下载');
     } catch (e) {
-      set({ cancelling: false });
       toast.error(errText(e));
     }
   },
@@ -156,12 +169,15 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   retryInstall: async () => {
     const { apkPath, phase } = get();
     if (!apkPath || phase === 'installing' || phase === 'downloading') return;
+    const run = runSeq;
     set({ phase: 'installing', error: null });
     try {
       await installUpdateApk(apkPath);
+      if (runSeq !== run) return;
       toast.success('已调起系统安装，请按提示完成更新');
       set({ open: false, phase: 'idle' });
     } catch (e) {
+      if (runSeq !== run) return;
       const msg = errText(e);
       if (msg.includes('permission_required')) {
         set({
@@ -177,6 +193,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   dismiss: () => {
     const { phase } = get();
     if (phase === 'downloading' || phase === 'installing') return;
-    set({ open: false, phase: 'idle', error: null, cancelling: false });
+    runSeq += 1;
+    set({ open: false, phase: 'idle', error: null });
   },
 }));
