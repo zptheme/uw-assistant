@@ -324,9 +324,6 @@ async fn download_update(
 
     let client = reqwest::Client::builder()
         .user_agent("BaoJian-Updater/1.0")
-        // OSS 自定义域名开启了防盗链白名单（仅允许官网来源），App 下载需模拟站内来源，
-        // 否则 CDN 返回 403 denied by Referer ACL。GitHub 回退源不受该请求头影响。
-        .header(reqwest::header::REFERER, "https://zptheme.com/")
         // 连接 15s、读取 45s 无数据即判定源卡死；总时长放宽到 15 分钟，避免慢速网络下大包被中途掐断
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(45))
@@ -334,7 +331,12 @@ async fn download_update(
         .build()
         .map_err(|e| format!("初始化下载失败：{e}"))?;
 
-    let send_result = await_or_cancel(&state, id, client.get(&url).send())
+    // OSS 自定义域名开启了防盗链白名单（仅允许官网来源），App 下载需模拟站内来源，
+    // 否则 CDN 返回 403 denied by Referer ACL。GitHub 回退源忽略该请求头。
+    let request = client
+        .get(&url)
+        .header(reqwest::header::REFERER, "https://zptheme.com/");
+    let send_result = await_or_cancel(&state, id, request.send())
         .await
         .ok_or_else(|| UPDATE_CANCELLED.to_string())?;
     let resp = send_result.map_err(|e| format!("连接更新服务器失败：{e}"))?;
