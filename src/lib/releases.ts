@@ -12,6 +12,15 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.7',
+    date: '12-25',
+    items: [
+      '新增个性设置：可选 6 款小保机器人头像或上传照片自动裁圆，自定义昵称与个性签名，工作台问候和设置资料卡同步显示',
+      '全站品牌换新：顶栏、启动页、关于卡片统一使用小保机器人 Logo，桌面与 Android 应用图标、启动图同步更新',
+      '细节优化：头像与昵称仅保存在本机，随备份恢复保留',
+    ],
+  },
+  {
     version: '0.5.6',
     date: '12-25',
     items: [

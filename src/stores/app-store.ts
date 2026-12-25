@@ -10,6 +10,7 @@ import type { IOperationLog, IUwAssessment, IUwCase, IUwCaseDoc, IUwFollowup, Uw
 import { readCurrentRole, setCurrentRole as persistRole } from '@/lib/auth';
 import type { AppRole } from '@/data/types';
 import { ROLE_META } from '@/data/types';
+import { DEFAULT_AVATAR } from '@/lib/avatar';
 
 export interface CaseForm {
   applicant_name: string;
@@ -78,12 +79,19 @@ interface AppState {
   uiMaskNames: boolean;
   /** 字号模式：normal 标准 / large 大字（根字号 16 → 18px，全站 rem 尺寸同比例放大） */
   uiTextScale: 'normal' | 'large';
+  /** 个性设置：显示昵称 / 个性签名 / 头像（robot:<preset> 或 data:image/jpeg;base64） */
+  uiNickname: string;
+  uiSignature: string;
+  uiAvatar: string;
 
   init(): Promise<void>;
   reloadAll(): void;
   switchRole(role: AppRole): void;
   setMaskNames(v: boolean): void;
   setTextScale(v: 'normal' | 'large'): void;
+  setNickname(v: string): void;
+  setSignature(v: string): void;
+  setAvatar(v: string): void;
   /** 人工复核留痕：核保员对结论「已确认 / 已修正」并留原因 */
   reviewAssessment(id: string, status: 'ok' | 'revised', note: string): void;
 
@@ -108,6 +116,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   data: emptyData(),
   uiMaskNames: true,
   uiTextScale: 'normal',
+  uiNickname: '核保师',
+  uiSignature: '',
+  uiAvatar: DEFAULT_AVATAR,
 
   async init() {
     await initDatabase();
@@ -116,6 +127,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       ready: true,
       uiMaskNames: getSetting('ui.maskNames', true),
       uiTextScale: getSetting<'normal' | 'large'>('ui.textScale', 'normal'),
+      uiNickname: getSetting('ui.nickname', '核保师') || '核保师',
+      uiSignature: getSetting('ui.signature', ''),
+      uiAvatar: getSetting('ui.avatar', DEFAULT_AVATAR) || DEFAULT_AVATAR,
     });
     get().reloadAll();
   },
@@ -145,6 +159,24 @@ export const useAppStore = create<AppState>((set, get) => ({
   setTextScale(v) {
     upsertSetting('ui.textScale', v);
     set({ uiTextScale: v });
+  },
+
+  setNickname(v) {
+    const name = v.trim().slice(0, 8) || '核保师';
+    upsertSetting('ui.nickname', name);
+    set({ uiNickname: name });
+  },
+
+  setSignature(v) {
+    const sig = v.trim().slice(0, 24);
+    upsertSetting('ui.signature', sig);
+    set({ uiSignature: sig });
+  },
+
+  setAvatar(v) {
+    const avatar = v && v.length <= 2_000_000 ? v : DEFAULT_AVATAR;
+    upsertSetting('ui.avatar', avatar);
+    set({ uiAvatar: avatar });
   },
 
   reviewAssessment(id, status, note) {

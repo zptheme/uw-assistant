@@ -43,6 +43,7 @@ export default function DashboardPage() {
   const assessments = useAppStore((s) => s.data.assessments);
   const followups = useAppStore((s) => s.data.followups);
   const docs = useAppStore((s) => s.data.docs);
+  const uiNickname = useAppStore((s) => s.uiNickname);
 
   const activeCases = useMemo(() => cases.filter((c) => c.status !== 'archived'), [cases]);
 
@@ -101,7 +102,7 @@ export default function DashboardPage() {
           <div className="min-w-0">
             <p className="text-[12px] font-medium text-ink-faint">{dateLabel}</p>
             <h1 className="mt-1 text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">
-              {greeting}，
+              {greeting}，{uiNickname}
               <br />
               <span className="text-grad">今天核保看这里</span>
             </h1>

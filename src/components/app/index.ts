@@ -5,6 +5,7 @@ export { BrandMark } from './BrandMark';
 export { AppRow } from './AppRow';
 export { IconTile } from './IconTile';
 export { Mascot } from './Mascot';
+export { UserAvatar } from './UserAvatar';
 export { SearchField } from './SearchField';
 export { SectionHead } from './SectionHead';
 export { StatStrip } from './StatStrip';

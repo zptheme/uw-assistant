@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BookOpen, ChevronDown, Cpu, DatabaseBackup, Globe, KeyRound, Loader2, Plus, ScrollText, ShieldCheck, Sparkles, Trash2, Type as TypeIcon, Users,
+  BookOpen, Camera, Check, ChevronDown, Cpu, DatabaseBackup, Globe, KeyRound, Loader2, Plus, ScrollText, ShieldCheck, Sparkles, Trash2, Type as TypeIcon, Users,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useUpdateStore } from '@/stores/update-store';
@@ -22,7 +22,7 @@ import { verifyDbBytes, summarizeVerify } from '@/db/dbVerify';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { AppBar, BrandMark } from '@/components/app';
+import { AppBar, UserAvatar } from '@/components/app';
 import { ConfirmDialog } from '@/components/shared';
 import { AnimatedSelect, LogExplorer, ModelPicker } from '@/components/motion';
 import { usePersistStatus } from '@/hooks/use-persist-status';
@@ -30,6 +30,7 @@ import { ROLE_META, type AppRole } from '@/data/types';
 import { fmtDateTime } from '@/lib/format';
 import { saveBytes } from '@/lib/export';
 import { APP_VERSION } from '@/lib/brand';
+import { AVATAR_PRESETS, DEFAULT_AVATAR, isCustomAvatar, readAvatarFile } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -113,10 +114,19 @@ export default function SettingsPage() {
   const reloadAll = useAppStore((s) => s.reloadAll);
   const uiMaskNames = useAppStore((s) => s.uiMaskNames);
   const uiTextScale = useAppStore((s) => s.uiTextScale);
+  const uiNickname = useAppStore((s) => s.uiNickname);
+  const uiSignature = useAppStore((s) => s.uiSignature);
+  const uiAvatar = useAppStore((s) => s.uiAvatar);
   const setMaskNames = useAppStore((s) => s.setMaskNames);
   const setTextScale = useAppStore((s) => s.setTextScale);
+  const setNickname = useAppStore((s) => s.setNickname);
+  const setSignature = useAppStore((s) => s.setSignature);
+  const setAvatar = useAppStore((s) => s.setAvatar);
   const persist = usePersistStatus();
   const [cfg, setCfg] = useState<AiConfig>(() => getAiConfig());
+  const [nickDraft, setNickDraft] = useState(uiNickname);
+  const [sigDraft, setSigDraft] = useState(uiSignature);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openRow, setOpenRow] = useState<RowKey | null>(null);
   const [dbPath, setDbPath] = useState('');
@@ -131,6 +141,52 @@ export default function SettingsPage() {
   useEffect(() => {
     void dbFilePath().then(setDbPath);
   }, []);
+
+  useEffect(() => { setNickDraft(uiNickname); }, [uiNickname]);
+  useEffect(() => { setSigDraft(uiSignature); }, [uiSignature]);
+
+  const commitNickname = () => {
+    const next = nickDraft.trim().slice(0, 8) || '核保师';
+    if (next !== uiNickname) {
+      setNickname(next);
+      haptic(8);
+      toast.success('昵称已更新');
+    } else if (nickDraft !== next) {
+      setNickDraft(next);
+    }
+  };
+
+  const commitSignature = () => {
+    const next = sigDraft.trim().slice(0, 24);
+    if (next !== uiSignature) {
+      setSignature(next);
+      haptic(8);
+      toast.success(next ? '个性签名已更新' : '已清除个性签名');
+    } else if (sigDraft !== next) {
+      setSigDraft(next);
+    }
+  };
+
+  const pickAvatar = (value: string) => {
+    if (value === uiAvatar) return;
+    haptic();
+    setAvatar(value);
+    toast.success('头像已更新');
+  };
+
+  const uploadAvatar = async (file: File) => {
+    setAvatarBusy(true);
+    try {
+      const dataUrl = await readAvatarFile(file);
+      setAvatar(dataUrl);
+      haptic(8);
+      toast.success('头像已更新');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : '头像处理失败，请重试');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   const toggleRow = (k: RowKey) => { haptic(); setOpenRow((cur) => (cur === k ? null : k)); };
 
@@ -296,17 +352,19 @@ export default function SettingsPage() {
         <section className="m-card relative overflow-hidden px-4 pb-4 pt-4">
           <div className="dot-grid pointer-events-none absolute -right-4 -top-6 size-[120px] rounded-[36px] opacity-60" aria-hidden />
           <div className="relative flex items-center gap-3.5">
-            <span className="flex size-[64px] shrink-0 items-center justify-center overflow-hidden rounded-[20px] shadow-[var(--shadow-card)]">
-              <BrandMark size={64} />
-            </span>
+            <UserAvatar value={uiAvatar} size={64} label="我的头像" className="shadow-[var(--shadow-card)]" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-[19px] font-extrabold tracking-tight text-ink">保鉴 · 智能核保</h1>
+                <h1 className="truncate text-[19px] font-extrabold tracking-tight text-ink">{uiNickname}</h1>
               </div>
+              <p className="mt-0.5 truncate text-[11.5px] text-ink-faint">保鉴 · 智能核保</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <span className="tag-pill t-violet">{ROLE_META[role].label}模式</span>
                 <span className="tag-pill t-gray">v{APP_VERSION}</span>
               </div>
+              {uiSignature ? (
+                <p className="mt-1.5 truncate text-[11.5px] text-ink-soft">“{uiSignature}”</p>
+              ) : null}
             </div>
           </div>
           <div className="relative mt-4 grid grid-cols-3 overflow-hidden rounded-[18px] bg-muted">
@@ -322,6 +380,109 @@ export default function SettingsPage() {
             ))}
           </div>
         </section>
+
+        {/* 个性设置：小保头像 / 相册上传 + 昵称 + 个性签名，仅保存在本机 */}
+        <Section title="个性设置" action={<span className="text-[11px] text-ink-faint">仅保存在本机</span>}>
+          <div className="m-card p-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-ink">头像</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-faint">选一个小保机器人，或上传照片自动裁圆</p>
+              </div>
+              {isCustomAvatar(uiAvatar) ? (
+                <button
+                  type="button"
+                  onClick={() => pickAvatar(DEFAULT_AVATAR)}
+                  className="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-ink-soft active:scale-[0.97]"
+                >
+                  恢复小保
+                </button>
+              ) : null}
+            </div>
+
+            <div className="no-scrollbar -mx-1 mt-2.5 flex gap-2 overflow-x-auto px-1 pb-1">
+              {AVATAR_PRESETS.map((p) => {
+                const v = `robot:${p.id}`;
+                const active = uiAvatar === v;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    title={p.label}
+                    aria-label={p.label}
+                    aria-pressed={active}
+                    onClick={() => pickAvatar(v)}
+                    className={cn(
+                      'relative shrink-0 rounded-full transition-transform active:scale-95',
+                      active && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
+                    )}
+                  >
+                    <UserAvatar value={v} size={46} />
+                    {active ? (
+                      <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+                        <Check className="size-2.5" strokeWidth={3.2} />
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+              <label
+                title="上传照片"
+                className={cn(
+                  'flex size-11 shrink-0 cursor-pointer flex-col items-center justify-center rounded-full border border-dashed text-[9px] font-semibold transition-colors',
+                  isCustomAvatar(uiAvatar) ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-background text-ink-faint',
+                )}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) void uploadAvatar(f);
+                  }}
+                />
+                {avatarBusy ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+                <span className="mt-0.5">{isCustomAvatar(uiAvatar) ? '已换' : '上传'}</span>
+              </label>
+            </div>
+
+            <div className="mt-3.5 grid gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <Label>昵称</Label>
+                  <span className="text-[10.5px] tabular-nums text-ink-faint">{nickDraft.length}/8</span>
+                </div>
+                <Input
+                  className="h-11"
+                  value={nickDraft}
+                  maxLength={8}
+                  onChange={(e) => setNickDraft(e.target.value)}
+                  onBlur={commitNickname}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                  placeholder="核保师"
+                />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <Label>个性签名</Label>
+                  <span className="text-[10.5px] tabular-nums text-ink-faint">{sigDraft.length}/24</span>
+                </div>
+                <Input
+                  className="h-11"
+                  value={sigDraft}
+                  maxLength={24}
+                  onChange={(e) => setSigDraft(e.target.value)}
+                  onBlur={commitSignature}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                  placeholder="选填，如：专业核保，安心展业"
+                />
+              </div>
+              <p className="text-[11px] leading-relaxed text-ink-faint">昵称显示在工作台问候与资料卡；签名留空时不在资料卡展示。</p>
+            </div>
+          </div>
+        </Section>
 
         {/* AI 模型配置：多条模型卡片，点开逐条编辑 */}
         <Section title={(
