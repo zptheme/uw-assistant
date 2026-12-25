@@ -1,6 +1,6 @@
 [package]
 name = "uw-assistant"
-version = "0.5.2"
+version = "0.5.3"
 description = "保鉴 · 智能核保"
 edition = "2021"
 
@@ -37,6 +37,8 @@ base64 = "0.22"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "http2"] }
 futures-util = "0.3"
 sha2 = "0.10"
+# 应用内更新支持取消下载：用 Notify 唤醒正在等待连接 / 数据块的下载任务
+tokio = { version = "1", features = ["sync"] }
 
 [profile.release]
 strip = true

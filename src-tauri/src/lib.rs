@@ -1,5 +1,9 @@
 use std::fs;
+use std::future::Future;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use tokio::sync::Notify;
 #[cfg(not(mobile))]
 use tauri::{
     menu::{MenuBuilder, MenuItemBuilder},
@@ -241,13 +245,65 @@ fn share_image_to_wechat(app: AppHandle, path: String, text: Option<String>) -> 
     }
 }
 
-/// 应用内更新：把 GitHub Release 的 APK 流式下载到应用缓存目录，带进度事件与 SHA-256 校验。
+const UPDATE_CANCELLED: &str = "update_cancelled";
+
+/// 更新下载的取消信号：每次下载带一个递增 id，「取消下载」按 id 置位并唤醒等待中的请求。
+/// 用 id 而不是布尔值，避免「刚点取消又马上重试」时旧取消信号误伤新下载。
+#[derive(Clone, Default)]
+struct UpdateDownloadState {
+    cancel_id: Arc<AtomicU64>,
+    notify: Arc<Notify>,
+}
+
+fn is_download_cancelled(state: &UpdateDownloadState, download_id: u64) -> bool {
+    state.cancel_id.load(Ordering::SeqCst) == download_id
+}
+
+/// 等待一个异步操作完成，同时响应取消信号；返回 None 表示用户取消了下载。
+async fn await_or_cancel<T>(
+    state: &UpdateDownloadState,
+    download_id: u64,
+    fut: impl Future<Output = T>,
+) -> Option<T> {
+    use futures_util::future::{select, Either};
+    use futures_util::pin_mut;
+
+    pin_mut!(fut);
+    loop {
+        if is_download_cancelled(state, download_id) {
+            return None;
+        }
+        let notified = state.notify.notified();
+        pin_mut!(notified);
+        match select(fut, notified).await {
+            Either::Left((result, _)) => return Some(result),
+            Either::Right((_, remaining)) => {
+                fut = remaining;
+                if is_download_cancelled(state, download_id) {
+                    return None;
+                }
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn cancel_update_download(app: AppHandle, id: u64) -> Result<(), String> {
+    if let Some(state) = app.try_state::<UpdateDownloadState>() {
+        state.cancel_id.store(id, Ordering::SeqCst);
+        state.notify.notify_one();
+    }
+    Ok(())
+}
+
+/// 应用内更新：把 Release 的 APK 流式下载到应用缓存目录，带进度事件、取消与 SHA-256 校验。
 /// 错误信息直接给用户看，因此文案保持可读中文。
 #[tauri::command]
 async fn download_update(
     app: AppHandle,
     url: String,
     sha256: Option<String>,
+    id: u64,
 ) -> Result<String, String> {
     use futures_util::StreamExt;
     use sha2::{Digest, Sha256};
@@ -258,6 +314,14 @@ async fn download_update(
         return Err("更新地址必须使用 HTTPS".into());
     }
 
+    let state = app
+        .state::<UpdateDownloadState>()
+        .inner()
+        .clone();
+    if is_download_cancelled(&state, id) {
+        return Err(UPDATE_CANCELLED.into());
+    }
+
     let client = reqwest::Client::builder()
         .user_agent("BaoJian-Updater/1.0")
         .connect_timeout(Duration::from_secs(20))
@@ -265,11 +329,10 @@ async fn download_update(
         .build()
         .map_err(|e| format!("初始化下载失败：{e}"))?;
 
-    let resp = client
-        .get(&url)
-        .send()
+    let send_result = await_or_cancel(&state, id, client.get(&url).send())
         .await
-        .map_err(|e| format!("连接更新服务器失败：{e}"))?;
+        .ok_or_else(|| UPDATE_CANCELLED.to_string())?;
+    let resp = send_result.map_err(|e| format!("连接更新服务器失败：{e}"))?;
     if !resp.status().is_success() {
         return Err(format!("下载失败（HTTP {}）", resp.status().as_u16()));
     }
@@ -288,7 +351,17 @@ async fn download_update(
     let mut downloaded: u64 = 0;
     let mut last_emit = Instant::now();
     let mut stream = resp.bytes_stream();
-    while let Some(chunk) = stream.next().await {
+    loop {
+        let next = await_or_cancel(&state, id, stream.next()).await;
+        let chunk = match next {
+            None => {
+                drop(file);
+                let _ = fs::remove_file(&path);
+                return Err(UPDATE_CANCELLED.into());
+            }
+            Some(None) => break,
+            Some(Some(c)) => c,
+        };
         let bytes = chunk.map_err(|e| format!("下载中断：{e}"))?;
         file.write_all(&bytes).map_err(|e| e.to_string())?;
         hasher.update(&bytes);
@@ -479,6 +552,7 @@ pub fn run() {
     install_panic_log();
 
     let mut builder = tauri::Builder::default()
+        .manage(UpdateDownloadState::default())
         .plugin(tauri_plugin_notification::init())
         // 原生剪贴板：WebView 里的 navigator.clipboard 在部分 Android/iOS 内核上不可用或被拒，
         // 走系统剪贴板才稳。前端 lib/clipboard.ts 优先尝试它，失败再退回 Web 两条链路。
@@ -511,6 +585,7 @@ pub fn run() {
             share_to_wechat,
             share_image_to_wechat,
             download_update,
+            cancel_update_download,
             install_update_apk
         ])
         .setup(|_app| {

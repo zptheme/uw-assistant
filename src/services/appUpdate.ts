@@ -1,6 +1,6 @@
 // APP 在线更新：从 GitHub Latest Release 读取版本信息，Rust 流式下载 APK，Android 原生插件调起系统安装器。
 // GitHub 仓库通过 VITE_GITHUB_REPO（owner/repo）配置；未配置时静默跳过。
-// EXPORTS: AppRelease, isNewerVersion, fetchLatestRelease, downloadUpdateApk, installUpdateApk
+// EXPORTS: AppRelease, isNewerVersion, fetchLatestRelease, downloadUpdateApk, cancelUpdateDownload, installUpdateApk
 import { APP_VERSION, GITHUB_REPO } from '@/lib/brand';
 import { isTauri, tauriInvoke } from '@/lib/platform';
 
@@ -124,6 +124,9 @@ export async function fetchLatestRelease(): Promise<AppRelease | null> {
   }
 }
 
+let activeDownloadId: number | null = null;
+let downloadSeq = Math.floor(Date.now() / 1000);
+
 /** 下载更新包到应用缓存目录（Rust 侧流式写盘 + SHA-256 校验，下载进度通过事件回传） */
 export async function downloadUpdateApk(
   release: AppRelease,
@@ -134,14 +137,27 @@ export async function downloadUpdateApk(
   const unlisten = await listen<UpdateProgressPayload>('update-progress', (e) => {
     onProgress(e.payload.downloaded ?? 0, e.payload.total ?? 0);
   });
+  downloadSeq += 1;
+  const downloadId = downloadSeq;
+  activeDownloadId = downloadId;
   try {
     return await tauriInvoke<string>('download_update', {
       url: release.apkUrl,
       sha256: release.sha256 ?? null,
+      id: downloadId,
     });
   } finally {
+    if (activeDownloadId === downloadId) activeDownloadId = null;
     unlisten();
   }
+}
+
+/** 中断正在进行的更新包下载（Rust 侧会中止请求并清理未完成的缓存文件） */
+export async function cancelUpdateDownload(): Promise<void> {
+  if (!isTauri()) return;
+  const downloadId = activeDownloadId;
+  if (downloadId == null) return;
+  await tauriInvoke<void>('cancel_update_download', { id: downloadId });
 }
 
 /** 调起 Android 系统安装器；未授权「安装未知应用」时抛错 permission_required */

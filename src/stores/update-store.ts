@@ -7,7 +7,7 @@ import { APP_VERSION } from '@/lib/brand';
 import { isAndroid, isTauri } from '@/lib/platform';
 import { openExternal } from '@/lib/openExternal';
 import {
-  downloadUpdateApk, fetchLatestRelease, installUpdateApk, type AppRelease,
+  cancelUpdateDownload, downloadUpdateApk, fetchLatestRelease, installUpdateApk, type AppRelease,
 } from '@/services/appUpdate';
 
 export type UpdatePhase = 'idle' | 'checking' | 'available' | 'downloading' | 'installing' | 'permission' | 'error';
@@ -21,14 +21,21 @@ interface UpdateStore {
   total: number;
   error: string | null;
   apkPath: string | null;
+  cancelling: boolean;
   check: (manual?: boolean) => Promise<void>;
   startUpdate: () => Promise<void>;
+  cancelDownload: () => Promise<void>;
   retryInstall: () => Promise<void>;
   dismiss: () => void;
 }
 
 function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e || '更新失败');
+}
+
+function isCancelled(e: unknown): boolean {
+  const msg = errText(e).toLowerCase();
+  return msg.includes('update_cancelled') || msg.includes('取消');
 }
 
 export const useUpdateStore = create<UpdateStore>((set, get) => ({
@@ -40,6 +47,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   total: 0,
   error: null,
   apkPath: null,
+  cancelling: false,
 
   check: async (manual = false) => {
     const { phase } = get();
@@ -61,6 +69,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
         downloaded: 0,
         total: release.apkSize,
         apkPath: null,
+        cancelling: false,
       });
     } catch (e) {
       set({ phase: 'idle' });
@@ -89,6 +98,7 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
       downloaded: 0,
       total: release.apkSize,
       apkPath: null,
+      cancelling: false,
     });
     try {
       const path = await downloadUpdateApk(release, (downloaded, total) => {
@@ -98,11 +108,11 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
           progress: total > 0 ? Math.min(1, downloaded / total) : -1,
         }));
       });
-      set({ apkPath: path, phase: 'installing', progress: 1 });
+      set({ apkPath: path, phase: 'installing', progress: 1, cancelling: false });
       try {
         await installUpdateApk(path);
         toast.success('已调起系统安装，请按提示完成更新');
-        set({ open: false, phase: 'idle' });
+        set({ open: false, phase: 'idle', cancelling: false });
       } catch (e) {
         const msg = errText(e);
         if (msg.includes('permission_required')) {
@@ -115,7 +125,31 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
         throw e;
       }
     } catch (e) {
-      set({ phase: 'error', error: errText(e) });
+      if (isCancelled(e)) {
+        set({
+          phase: 'available',
+          error: null,
+          progress: 0,
+          downloaded: 0,
+          total: release.apkSize,
+          apkPath: null,
+          cancelling: false,
+        });
+        return;
+      }
+      set({ phase: 'error', error: errText(e), cancelling: false });
+    }
+  },
+
+  cancelDownload: async () => {
+    const { phase } = get();
+    if (phase !== 'downloading') return;
+    set({ cancelling: true });
+    try {
+      await cancelUpdateDownload();
+    } catch (e) {
+      set({ cancelling: false });
+      toast.error(errText(e));
     }
   },
 
@@ -143,6 +177,6 @@ export const useUpdateStore = create<UpdateStore>((set, get) => ({
   dismiss: () => {
     const { phase } = get();
     if (phase === 'downloading' || phase === 'installing') return;
-    set({ open: false, phase: 'idle', error: null });
+    set({ open: false, phase: 'idle', error: null, cancelling: false });
   },
 }));

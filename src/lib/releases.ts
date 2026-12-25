@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.3',
+    date: '12-25',
+    items: [
+      '升级弹窗适配小屏与底部安全区：更新说明可滚动，更新按钮不再被屏幕底部遮挡',
+      '应用内下载新增「取消下载」：可随时中断升级、清理下载缓存，并保留重新更新入口',
+    ],
+  },
+  {
     version: '0.5.2',
     date: '12-25',
     items: [

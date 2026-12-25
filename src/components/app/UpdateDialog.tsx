@@ -31,7 +31,9 @@ export function UpdateDialog() {
   const downloaded = useUpdateStore((s) => s.downloaded);
   const total = useUpdateStore((s) => s.total);
   const error = useUpdateStore((s) => s.error);
+  const cancelling = useUpdateStore((s) => s.cancelling);
   const startUpdate = useUpdateStore((s) => s.startUpdate);
+  const cancelDownload = useUpdateStore((s) => s.cancelDownload);
   const retryInstall = useUpdateStore((s) => s.retryInstall);
   const dismiss = useUpdateStore((s) => s.dismiss);
   const [mounted, setMounted] = useState(false);
@@ -65,9 +67,9 @@ export function UpdateDialog() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 32, scale: 0.98 }}
             transition={{ duration: 0.3, ease: EASE_OUT }}
-            className="relative w-full max-w-[400px] overflow-hidden rounded-t-[28px] border border-card-border bg-card px-5 pb-[calc(1.15rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl sm:rounded-[28px] sm:pb-5"
+            className="relative flex max-h-[calc(100vh-0.5rem)] w-full max-w-[400px] flex-col overflow-hidden rounded-t-[28px] border border-card-border bg-card px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl sm:max-h-[calc(100vh-3rem)] sm:rounded-[28px] sm:pb-5"
           >
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden />
+            <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden" aria-hidden />
 
             {!busy && (
               <button
@@ -80,7 +82,7 @@ export function UpdateDialog() {
               </button>
             )}
 
-            <div className="flex items-center gap-3 pr-9">
+            <div className="flex shrink-0 items-center gap-3 pr-9">
               <BrandMark size={46} glow />
               <div className="min-w-0">
                 <p className="text-[11.5px] font-semibold tracking-wide text-primary">发现新版本</p>
@@ -90,7 +92,7 @@ export function UpdateDialog() {
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div className="mt-3 flex shrink-0 flex-wrap items-center gap-1.5 text-[11px]">
               <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-ink-faint">当前 v{APP_VERSION}</span>
               <span className="text-ink-faint">→</span>
               <span className="rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary">新版本 v{release.version}</span>
@@ -99,7 +101,7 @@ export function UpdateDialog() {
             </div>
 
             {release.notes.length > 0 ? (
-              <div className="no-scrollbar mt-3.5 max-h-[28vh] overflow-y-auto rounded-2xl border border-border/70 bg-background px-3.5 py-3">
+              <div className="no-scrollbar mt-3.5 min-h-0 max-h-[28vh] shrink overflow-y-auto rounded-2xl border border-border/70 bg-background px-3.5 py-3">
                 <p className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-ink">
                   <Sparkles className="size-3.5 text-primary" /> 更新内容
                 </p>
@@ -113,50 +115,63 @@ export function UpdateDialog() {
                 </ul>
               </div>
             ) : (
-              <p className="mt-3.5 rounded-2xl border border-border/70 bg-background px-3.5 py-3 text-[12.5px] leading-relaxed text-ink-soft">
+              <p className="mt-3.5 shrink-0 rounded-2xl border border-border/70 bg-background px-3.5 py-3 text-[12.5px] leading-relaxed text-ink-soft">
                 优化体验并修复已知问题，建议更新到最新版本。
               </p>
             )}
 
             {busy ? (
-              <div className="mt-4 rounded-2xl bg-primary-soft/70 px-3.5 py-3">
-                <div className="flex items-center justify-between text-[12px] font-semibold text-primary">
-                  <span className="flex items-center gap-1.5">
-                    <Loader2 className="size-3.5 animate-spin" />
-                    {phase === 'installing'
-                      ? '正在校验安装包并调起系统安装…'
-                      : '正在应用内下载安装包…'}
-                  </span>
-                  {phase === 'downloading' && pct !== null ? <span>{pct}%</span> : null}
+              <div className="mt-4 shrink-0">
+                <div className="rounded-2xl bg-primary-soft/70 px-3.5 py-3">
+                  <div className="flex items-center justify-between text-[12px] font-semibold text-primary">
+                    <span className="flex items-center gap-1.5">
+                      <Loader2 className="size-3.5 animate-spin" />
+                      {phase === 'installing'
+                        ? '正在校验安装包并调起系统安装…'
+                        : '正在应用内下载安装包…'}
+                    </span>
+                    {phase === 'downloading' && pct !== null ? <span>{pct}%</span> : null}
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-card">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: 'var(--primary-grad)' }}
+                      animate={{ width: phase === 'installing' ? '100%' : `${pct ?? 8}%` }}
+                      transition={{ duration: 0.25, ease: EASE_OUT }}
+                    />
+                  </div>
+                  {phase === 'downloading' && pct === null ? (
+                    <p className="mt-1.5 text-[11px] text-ink-faint">正在连接下载源，请稍候</p>
+                  ) : null}
+                  {phase === 'downloading' && downloaded > 0 ? (
+                    <p className="mt-1.5 text-[11px] text-ink-faint">
+                      已下载 {fmtSize(downloaded)}{sizeText ? ` / ${sizeText}` : ''}
+                    </p>
+                  ) : null}
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-card">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ background: 'var(--primary-grad)' }}
-                    animate={{ width: phase === 'installing' ? '100%' : `${pct ?? 8}%` }}
-                    transition={{ duration: 0.25, ease: EASE_OUT }}
-                  />
-                </div>
-                {phase === 'downloading' && pct === null ? (
-                  <p className="mt-1.5 text-[11px] text-ink-faint">正在连接下载源，请稍候</p>
-                ) : null}
-                {phase === 'downloading' && downloaded > 0 ? (
-                  <p className="mt-1.5 text-[11px] text-ink-faint">
-                    已下载 {fmtSize(downloaded)}{sizeText ? ` / ${sizeText}` : ''}
-                  </p>
+                {phase === 'downloading' ? (
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => void cancelDownload()}
+                    className="mt-2.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-border bg-background text-[13px] font-semibold text-ink-soft active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {cancelling ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-4" />}
+                    {cancelling ? '正在取消下载…' : '取消下载'}
+                  </button>
                 ) : null}
               </div>
             ) : (
               <>
                 {error ? (
-                  <div className="mt-3.5 flex items-start gap-2 rounded-2xl bg-warning-soft px-3.5 py-3 text-[12px] leading-relaxed text-warning">
+                  <div className="mt-3.5 flex shrink-0 items-start gap-2 rounded-2xl bg-warning-soft px-3.5 py-3 text-[12px] leading-relaxed text-warning">
                     <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                     <span>{error}</span>
                   </div>
                 ) : null}
 
                 {phase === 'permission' ? (
-                  <div className="mt-4 grid grid-cols-[1fr_1.5fr] gap-2.5">
+                  <div className="mt-4 grid shrink-0 grid-cols-[1fr_1.5fr] gap-2.5">
                     <button
                       type="button"
                       onClick={dismiss}
@@ -173,7 +188,7 @@ export function UpdateDialog() {
                     </button>
                   </div>
                 ) : (
-                  <div className="mt-4 grid grid-cols-[1fr_1.6fr] gap-2.5">
+                  <div className="mt-4 grid shrink-0 grid-cols-[1fr_1.6fr] gap-2.5">
                     <button
                       type="button"
                       onClick={dismiss}
@@ -192,7 +207,7 @@ export function UpdateDialog() {
                   </div>
                 )}
 
-                <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-faint">
+                <p className="mt-3 shrink-0 text-center text-[11px] leading-relaxed text-ink-faint">
                   应用内下载并调起系统安装，覆盖安装不会影响本机案例数据
                 </p>
               </>
