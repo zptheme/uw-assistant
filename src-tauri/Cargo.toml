@@ -1,6 +1,6 @@
 [package]
 name = "uw-assistant"
-version = "0.5.7"
+version = "0.5.8"
 description = "保鉴 · 智能核保"
 edition = "2021"
 

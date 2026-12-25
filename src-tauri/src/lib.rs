@@ -324,6 +324,9 @@ async fn download_update(
 
     let client = reqwest::Client::builder()
         .user_agent("BaoJian-Updater/1.0")
+        // OSS 自定义域名开启了防盗链白名单（仅允许官网来源），App 下载需模拟站内来源，
+        // 否则 CDN 返回 403 denied by Referer ACL。GitHub 回退源不受该请求头影响。
+        .header(reqwest::header::REFERER, "https://zptheme.com/")
         // 连接 15s、读取 45s 无数据即判定源卡死；总时长放宽到 15 分钟，避免慢速网络下大包被中途掐断
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(45))

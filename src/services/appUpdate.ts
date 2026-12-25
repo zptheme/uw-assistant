@@ -11,7 +11,7 @@ export interface AppRelease {
   name: string;
   notes: string[];
   publishedAt: string;
-  /** 首选下载地址：阿里云 OSS 的 apk/baojian-<版本>-arm64.apk */
+  /** 首选下载地址：自有加速域名的 app/baojian-<版本>-arm64.apk */
   apkUrl: string;
   /** 回退下载地址：GitHub Release 附件（OSS 未上传、不可读或校验失败时自动使用） */
   fallbackApkUrl?: string;
@@ -82,7 +82,7 @@ function pickApkAsset(assets: GhAsset[]): GhAsset | undefined {
   );
 }
 
-/** OSS 安装包命名约定：apk/baojian-<版本>-arm64.apk（与 GitHub Release 附件同名） */
+/** OSS 安装包命名约定：app/baojian-<版本>-arm64.apk（与 GitHub Release 附件同名） */
 function buildOssApkUrl(version: string): string {
   const safe = version.trim().replace(/[^0-9A-Za-z._-]/g, '');
   return `${OSS_APK_BASE}/baojian-${safe}-arm64.apk`;

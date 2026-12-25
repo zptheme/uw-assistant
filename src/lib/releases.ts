@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.8',
+    date: '12-25',
+    items: [
+      '更新下载切换到自有加速域名 oss.zptheme.com，并适配防盗链白名单，应用内更新更稳定',
+      'OSS 不可用时仍自动回退 GitHub 附件，升级过程与进度提示保持不变',
+    ],
+  },
+  {
     version: '0.5.7',
     date: '12-25',
     items: [

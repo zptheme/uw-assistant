@@ -18,7 +18,7 @@ export const STUDIO_NAME = '子佩工作室';
 export const OFFICIAL_SITE = 'https://zptheme.com';
 
 /** 页脚展示用版本号：与 package.json / tauri.conf.json 的 version 同步维护 */
-export const APP_VERSION = '0.5.7';
+export const APP_VERSION = '0.5.8';
 
 /**
  * GitHub 仓库（owner/repo）：APP 内检查更新读取该仓库的 Latest Release。
@@ -27,7 +27,8 @@ export const APP_VERSION = '0.5.7';
 export const GITHUB_REPO = (import.meta.env.VITE_GITHUB_REPO ?? 'zptheme/uw-assistant').trim();
 
 /**
- * 阿里云 OSS 安装包目录：版本检查仍走 GitHub Latest Release，APK 优先从该目录下载。
+ * 阿里云 OSS + CDN 自定义域名目录：版本检查仍走 GitHub Latest Release，APK 优先从该目录下载。
  * 约定文件名为 baojian-<版本号>-arm64.apk；可通过 VITE_OSS_APK_BASE 覆盖。
+ * 该域名开启了防盗链白名单（仅官网来源），下载时需附带 Referer，见 src-tauri/src/lib.rs。
  */
-export const OSS_APK_BASE = (import.meta.env.VITE_OSS_APK_BASE ?? 'https://zptheme.oss-cn-beijing.aliyuncs.com/apk').replace(/\/+$/, '');
+export const OSS_APK_BASE = (import.meta.env.VITE_OSS_APK_BASE ?? 'https://oss.zptheme.com/app').replace(/\/+$/, '');
