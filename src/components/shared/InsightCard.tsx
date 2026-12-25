@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Copy, MessageSquareText, Scale, Share2, Sparkles } from 'lucide-react';
+import { ChevronDown, Copy, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import type { IUwCase } from '@/data/types';
 import { CONCLUSION_META, type UwConclusion } from '@/data/types';
 import type { UwEvidence } from '@/domain/assessment';
@@ -16,6 +16,7 @@ import { compareProducts } from '@/domain/assessment';
 import { buildClientScript } from '@/domain/clientScript';
 import { uwDiseasesByIds } from '@/db/repositories';
 import { Button } from '@/components/ui/button';
+import { IcWechat } from '@/components/icons';
 import { ConclusionBadge } from '@/components/shared/ConclusionBadge';
 import { SegmentedTabs } from '@/components/motion';
 import { SPRING_SOFT, EASE_OUT } from '@/components/motion/presets';
@@ -130,7 +131,7 @@ export default function InsightCard({ kase, conclusion, evidence }: InsightCardP
                         buildShareText('投保沟通参考', [['结论', CONCLUSION_META[conclusion].label], ['话术', script]], '以上为核保预判，正式结论以保险公司为准。'),
                         '客户沟通话术',
                       )}>
-                        <Share2 className="size-3.5" /> 分享微信
+                        <IcWechat size={15} /> 分享微信
                       </Button>
                     </div>
                   </motion.div>

@@ -111,7 +111,7 @@ export default function CaseFormPage() {
     window.setTimeout(() => navigate(`/cases/${row.id}`), 720);
   };
 
-  const steps = ['基本信息', '疾病与病史', '投保计划'];
+  const steps = ['基本信息', '疾病情况', '投保计划'];
   const products = PRODUCTS.filter(Boolean);
 
   return (

@@ -55,7 +55,7 @@ export function StepIndicator({ steps, current, onSelect, className }: StepIndic
           {i > 0 && (
             <span
               aria-hidden
-              className={cn('h-[2px] w-2.5 shrink-0 rounded-full transition-colors', i <= current ? 'bg-primary' : 'bg-border')}
+              className={cn('h-[2px] w-2 shrink-0 rounded-full transition-colors', i <= current ? 'bg-primary' : 'bg-border')}
             />
           )}
           <button
@@ -63,7 +63,7 @@ export function StepIndicator({ steps, current, onSelect, className }: StepIndic
             aria-current={i === current ? 'step' : undefined}
             onClick={() => onSelect?.(i)}
             className={cn(
-              'relative flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-1 py-1.5 text-[12.5px] leading-none transition-colors',
+              'relative flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1 py-1.5 text-[12px] leading-none transition-colors',
               i === current ? 'font-bold text-primary' : i < current ? 'font-medium text-success' : 'text-ink-faint',
             )}
           >

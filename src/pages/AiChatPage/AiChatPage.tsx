@@ -4,10 +4,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Copy, RotateCcw, Share2, Sparkles } from 'lucide-react';
+import { Copy, RotateCcw, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppBar, Mascot } from '@/components/app';
-import { IcSpark } from '@/components/icons';
+import { IcSpark, IcWechat } from '@/components/icons';
 import { AIChatComposer, AIThinkingLoader, PromptLibrary, type PromptGroup } from '@/components/motion';
 import { askAi, listAiModels, newChatMessage, type ChatMessage } from '@/services/aiChat';
 import { copyWithToast } from '@/lib/clipboard';
@@ -243,7 +243,7 @@ export default function AiChatPage() {
                           onClick={() => void shareWithToast(m.content, 'AI 核保问答', '已复制，可粘贴到微信')}
                           className="inline-flex h-7 items-center gap-1 rounded px-1.5 text-[0.75rem] text-ink-faint transition-colors hover:bg-muted hover:text-ink"
                         >
-                          <Share2 className="size-3" /> 分享
+                          <IcWechat size={13} /> 分享微信
                         </button>
                       </div>
                     )}

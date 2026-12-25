@@ -16,6 +16,11 @@
 -keep class com.zptheme.uw_assistant.ApkInstallerPlugin { *; }
 -keep class com.zptheme.uw_assistant.InstallApkArgs { *; }
 
+# 微信直连分享：同样通过 JNI 按类名加载
+-keep class com.zptheme.uw_assistant.WeChatSharePlugin { *; }
+-keep class com.zptheme.uw_assistant.ShareTextArgs { *; }
+-keep class com.zptheme.uw_assistant.ShareImageArgs { *; }
+
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable

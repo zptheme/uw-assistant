@@ -27,7 +27,7 @@ import { shareWithToast, buildShareText } from '@/lib/share';
 import { haptic } from '@/lib/haptics';
 import { EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { IcArrowRight, IcSearch, IcShare, TabKnowledge } from '@/components/icons';
+import { IcArrowRight, IcSearch, IcWechat, TabKnowledge } from '@/components/icons';
 
 interface KbMessage {
   id: string;
@@ -353,9 +353,9 @@ export default function KnowledgePage() {
                                   <button
                                     type="button"
                                     onClick={() => void shareWithToast(diseaseText(d), `${d.name} · 核保参考`)}
-                                    className="cta-grad inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-semibold"
+                                    className="cta-grad inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-semibold active:scale-[0.97]"
                                   >
-                                    <IcShare size={15} /> 分享微信
+                                    <IcWechat size={15} /> 分享微信
                                   </button>
                                 </div>
                               </motion.div>

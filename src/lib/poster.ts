@@ -6,6 +6,7 @@
 // EXPORTS: PosterInput, renderConclusionPoster, shareOrSavePoster, posterFileName
 import { CONCLUSION_META, type UwConclusion } from '@/data/types';
 import { APP_VERSION, BRAND_NAME, BRAND_TAGLINE } from './brand';
+import { isAndroid, isTauri, tauriInvoke } from './platform';
 
 export interface PosterInput {
   name: string;
@@ -156,11 +157,37 @@ export function posterFileName(conclusion: UwConclusion, disease: string): strin
   return `核保结论_${safe}_${CONCLUSION_META[conclusion].label}.png`;
 }
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result || '');
+      resolve(url.slice(url.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('读取图卡失败'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
- * 优先走系统分享（Android WebView 支持 share files 时是微信直发）；
- * 不支持就把图卡存到下载目录 / 原生另存为。两条路都给出明确结果。
+ * 优先直连微信：Android APP 把 PNG 写入应用缓存，再交原生 WeChatSharePlugin 唤起微信好友选择页；
+ * 否则尝试系统分享（支持 share files 时），最后保存图卡到下载目录 / 原生另存为。
  */
-export async function shareOrSavePoster(blob: Blob, filename: string): Promise<'shared' | 'saved'> {
+export async function shareOrSavePoster(
+  blob: Blob,
+  filename: string,
+  caption = '核保结论图卡 · 仅供参考，正式结论以保险公司为准',
+): Promise<'wechat' | 'shared' | 'saved'> {
+  if (isTauri() && isAndroid()) {
+    try {
+      const data = await blobToBase64(blob);
+      const path = await tauriInvoke<string>('save_share_cache_file', { filename, data });
+      await tauriInvoke<void>('share_image_to_wechat', { path, text: caption });
+      return 'wechat';
+    } catch {
+      // 微信未安装 / 无法唤起：继续走系统分享或保存，不重复报错
+    }
+  }
   const { saveBytes } = await import('./export');
   const file = new File([blob], filename, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };

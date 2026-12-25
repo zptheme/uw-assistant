@@ -6,7 +6,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle, Archive, ChevronDown, ChevronLeft, ChevronRight, Copy, ImageDown, Pencil, Plus, RefreshCw,
-  Share2, ShieldAlert, ShieldCheck, Sparkles, Trash2, ArrowRight, BookOpen,
+  ShieldAlert, ShieldCheck, Sparkles, Trash2, ArrowRight, BookOpen,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { can } from '@/lib/auth';
@@ -29,7 +29,7 @@ import { ConclusionBadge } from '@/components/shared/ConclusionBadge';
 import { ConclusionDial } from '@/components/shared/ConclusionDial';
 import { conclusionAvatarClass, conclusionToneText } from '@/components/shared/conclusionTone';
 import { Mascot } from '@/components/app';
-import { IcArrowRight, IcChevronRight, TabKnowledge } from '@/components/icons';
+import { IcArrowRight, IcChevronRight, IcWechat, TabKnowledge } from '@/components/icons';
 import InsightCard from '@/components/shared/InsightCard';
 import DisclosureChecklist from '@/components/shared/DisclosureChecklist';
 import SimilarCasesCard from '@/components/shared/SimilarCasesCard';
@@ -225,7 +225,13 @@ export default function CaseDetailPage() {
         summary: latest.summary,
       });
       const outcome = await shareOrSavePoster(blob, posterFileName(latest.conclusion, kase.disease_name));
-      toast.success(outcome === 'shared' ? '图卡已分享' : '图卡已保存，可直接发微信');
+      toast.success(
+        outcome === 'wechat'
+          ? '已打开微信，选择好友即可发送'
+          : outcome === 'shared'
+            ? '图卡已分享'
+            : '图卡已保存，可直接发微信',
+      );
     } catch (e) {
       toast.error(`图卡生成失败：${String(e).slice(0, 120)}`);
     } finally {
@@ -754,7 +760,7 @@ export default function CaseDetailPage() {
                           </Button>
                           <Button size="sm" className="h-9" onClick={() => void shareWithToast(
                             buildShareText(a.summary, [['结论', a.summary], ['置信度', a.confidence], ['理由', reasons.join('；') || '—']], '评估结论仅供参考，正式结论以保险公司为准。'), '核保评估结论')}>
-                            <Share2 className="size-3.5" /> 分享微信
+                            <IcWechat size={15} /> 分享微信
                           </Button>
                         </div>
                       </div>

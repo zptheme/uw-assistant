@@ -324,12 +324,23 @@ export default function SettingsPage() {
         </section>
 
         {/* AI 模型配置：多条模型卡片，点开逐条编辑 */}
-        <Section title={`AI 模型配置（${cfg.entries.length}）`}>
+        <Section title={(
+          <span className="flex items-center gap-1.5">
+            AI 模型配置
+            {cfg.entries.length > 0 && <span className="tag-pill t-violet tabular-nums">{cfg.entries.length}</span>}
+          </span>
+        )}>
           <div className="m-card p-3">
             {cfg.entries.length === 0 ? (
-              <p className="px-1 py-2 text-[12.5px] leading-relaxed text-ink-faint">
-                还没有添加模型。可同时配置多条（不同服务商或不同模型），在「问小保」与评估前随时切换。
-              </p>
+              <div className="flex flex-col items-center px-2 pb-1 pt-2 text-center">
+                <span className="tile-ico is-sm is-grad mb-2">
+                  <IcCpu size={19} />
+                </span>
+                <p className="text-[13px] font-semibold text-ink">还没有配置模型</p>
+                <p className="mt-1 max-w-[17rem] text-[11.5px] leading-relaxed text-ink-faint">
+                  可同时添加多条（不同服务商或不同模型），在「问小保」与评估前随时切换
+                </p>
+              </div>
             ) : (
               <div className="flex flex-col gap-2">
                 {cfg.entries.map((e) => {

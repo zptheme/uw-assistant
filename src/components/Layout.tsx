@@ -134,7 +134,11 @@ export const Layout = () => {
     );
   }
 
-  const activeTabPath = (() => {
+  const activeTabPath: string | null = (() => {
+    // 设置 / 指南 / 官网属于工具页，不归属某个 Tab，避免底栏错误高亮「工作台」
+    if (['/settings', '/guide', '/official'].some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`))) {
+      return null;
+    }
     const hit = MOBILE_NAV_ITEMS.find((i) => i.path !== '/' && location.pathname.startsWith(i.path));
     return hit ? hit.path : '/';
   })();

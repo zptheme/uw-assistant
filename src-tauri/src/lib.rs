@@ -164,6 +164,83 @@ fn save_binary_file(path: String, data: String) -> Result<String, String> {
     Ok(target.to_string_lossy().to_string())
 }
 
+/// 把要分享的图卡临时写入应用缓存目录（供 Android FileProvider 交给微信）。
+/// 每次先清空旧分享文件，避免缓存目录堆积；文件名只保留 ASCII 安全字符。
+#[tauri::command]
+fn save_share_cache_file(app: AppHandle, filename: String, data: String) -> Result<String, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data)
+        .map_err(|e| e.to_string())?;
+    let safe_name: String = filename
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+        .collect();
+    let safe_name = if safe_name.is_empty() || safe_name == "." || safe_name == ".." {
+        "share.png".to_string()
+    } else {
+        safe_name
+    };
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("share");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(safe_name);
+    fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+/// 直接唤起微信分享文本：Android 走原生 WeChatSharePlugin，其余环境返回不支持由前端降级。
+#[tauri::command]
+fn share_to_wechat(app: AppHandle, text: String, title: Option<String>) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let handle = app
+            .try_state::<AndroidWeChatHandle>()
+            .ok_or_else(|| "微信分享组件未就绪".to_string())?;
+        handle
+            .0
+            .run_mobile_plugin::<serde_json::Value>(
+                "shareText",
+                serde_json::json!({ "text": text, "title": title }),
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, text, title);
+        Err("wechat_unavailable".into())
+    }
+}
+
+/// 直接唤起微信分享图卡：先把 PNG 交给微信分享界面，失败由前端降级系统分享 / 保存。
+#[tauri::command]
+fn share_image_to_wechat(app: AppHandle, path: String, text: Option<String>) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let handle = app
+            .try_state::<AndroidWeChatHandle>()
+            .ok_or_else(|| "微信分享组件未就绪".to_string())?;
+        handle
+            .0
+            .run_mobile_plugin::<serde_json::Value>(
+                "shareImage",
+                serde_json::json!({ "path": path, "text": text }),
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, path, text);
+        Err("wechat_unavailable".into())
+    }
+}
+
 /// 应用内更新：把 GitHub Release 的 APK 流式下载到应用缓存目录，带进度事件与 SHA-256 校验。
 /// 错误信息直接给用户看，因此文案保持可读中文。
 #[tauri::command]
@@ -287,6 +364,9 @@ fn install_update_apk(app: AppHandle, path: String) -> Result<(), String> {
 #[cfg(target_os = "android")]
 struct AndroidInstallerHandle(tauri::plugin::PluginHandle<tauri::Wry>);
 
+#[cfg(target_os = "android")]
+struct AndroidWeChatHandle(tauri::plugin::PluginHandle<tauri::Wry>);
+
 /// Android 本地安装插件：只做命令转发，前端通过 install_update_apk 调用，避免暴露额外插件 ACL。
 #[cfg(target_os = "android")]
 fn apk_installer_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
@@ -297,6 +377,21 @@ fn apk_installer_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 "ApkInstallerPlugin",
             )?;
             app.manage(AndroidInstallerHandle(handle));
+            Ok(())
+        })
+        .build()
+}
+
+/// Android 微信直连分享插件：只做命令转发，前端通过 share_to_wechat / share_image_to_wechat 调用。
+#[cfg(target_os = "android")]
+fn wechat_share_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::<tauri::Wry>::new("wechat-share")
+        .setup(|app, api| {
+            let handle = api.register_android_plugin(
+                "com.zptheme.uw_assistant",
+                "WeChatSharePlugin",
+            )?;
+            app.manage(AndroidWeChatHandle(handle));
             Ok(())
         })
         .build()
@@ -395,7 +490,9 @@ pub fn run() {
 
     #[cfg(target_os = "android")]
     {
-        builder = builder.plugin(apk_installer_plugin());
+        builder = builder
+            .plugin(apk_installer_plugin())
+            .plugin(wechat_share_plugin());
     }
 
     builder
@@ -410,6 +507,9 @@ pub fn run() {
             db_named_path,
             default_save_path,
             save_binary_file,
+            save_share_cache_file,
+            share_to_wechat,
+            share_image_to_wechat,
             download_update,
             install_update_apk
         ])

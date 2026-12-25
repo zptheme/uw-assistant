@@ -6,10 +6,11 @@
 //       ③ 缺项按「关键 → 一般」排序，关键项带红标。
 // EXPORTS: default DisclosureChecklist
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Copy, ListChecks, Share2 } from 'lucide-react';
+import { CheckCircle2, Copy, ListChecks } from 'lucide-react';
 import type { DisclosureItem } from '@/domain/disclosure';
 import { maskName } from '@/domain/masking';
 import { Button } from '@/components/ui/button';
+import { IcWechat } from '@/components/icons';
 import { ChecklistFlow } from '@/components/motion';
 import { buildShareText, shareWithToast } from '@/lib/share';
 import { copyWithToast } from '@/lib/clipboard';
@@ -101,7 +102,7 @@ export default function DisclosureChecklist({ items, applicantName = '', disease
                   buildShareText('健康告知补全清单', [['清单', buildText()]], '以上为投保前自查清单，正式结论以保险公司为准。'),
                   '告知补全清单',
                 )}>
-                  <Share2 className="size-3.5" /> 分享微信
+                  <IcWechat size={15} /> 分享微信
                 </Button>
               </div>
             )}

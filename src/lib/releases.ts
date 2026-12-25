@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.2',
+    date: '12-25',
+    items: [
+      '「分享微信」升级：在 Android 上直接唤起微信分享好友界面，图卡可直接发给微信好友；微信不可用时自动退回系统分享或保存',
+      '细节打磨：新建案例步骤标题不再截断、设置页 AI 模型空态更清晰，底栏在设置 / 指南 / 官网不再误高亮工作台',
+    ],
+  },
+  {
     version: '0.5.1',
     date: '12-22',
     items: [

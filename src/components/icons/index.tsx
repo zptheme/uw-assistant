@@ -1,7 +1,7 @@
 // 保鉴 2.0 图标集：自绘 24 网格线性图标（圆头、1.8 描边），全站唯一图标来源。
 // 底栏 4 枚 + 功能 12 枚，规格见 design/保鉴2.0-设计稿.html「图标系统」。
 // EXPORTS: TabHome, TabCase, TabKnowledge, TabAsk, IcPlusRing, IcChecklist, IcHistory, IcBell,
-//          IcSearch, IcGear, IcFollowup, IcFolder, IcCpu, IcExport, IcShare, IcShield, type AppIcon
+//          IcSearch, IcGear, IcFollowup, IcFolder, IcCpu, IcExport, IcShare, IcWechat, IcShield, type AppIcon
 import type { SVGProps } from 'react';
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
@@ -134,6 +134,16 @@ export const IcShare: AppIcon = (p) => (
     <circle cx="17" cy="6" r="2.2" />
     <circle cx="17" cy="18" r="2.2" />
     <path d="m8 11 7-4M8 13l7 4" />
+  </svg>
+);
+
+/** 微信分享：双气泡 + 圆点（自绘，保持与 2.0 图标同一描边规范） */
+export const IcWechat: AppIcon = (p) => (
+  <svg {...base(p)}>
+    <path d="M9.6 5.2c-3.4 0-6.1 2.1-6.1 4.8 0 1.5.8 2.9 2.1 3.8l-.5 1.9 2.1-1.1c.8.2 1.6.4 2.4.4" />
+    <path d="M14.6 9.3c3 0 5.5 1.9 5.5 4.3 0 1.4-.8 2.6-2 3.5l.5 1.8-2-1c-.6.2-1.3.3-2 .3-3 0-5.5-1.9-5.5-4.3s2.5-4.6 5.5-4.6Z" />
+    <circle cx="7.9" cy="8.9" r=".75" fill="currentColor" stroke="none" />
+    <circle cx="11.4" cy="8.9" r=".75" fill="currentColor" stroke="none" />
   </svg>
 );
 
