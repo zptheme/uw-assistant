@@ -80,13 +80,12 @@ export default function CaseListPage() {
       <AppBar title="核保案例" onBack={() => { haptic(); navigate('/'); }} />
 
       <div className="page-pad flex flex-1 flex-col gap-3 pt-2 lg:px-0">
-        {/* 左对齐大标题 + 计数 */}
-        <div className="flex items-end justify-between gap-2 px-1">
-          <div>
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-ink">核保案例</h1>
-            <p className="mt-1 text-[12px] text-ink-faint">共 {cases.length} 份 · 待评估 {draftCount} 份</p>
-          </div>
-          <span className="tag-pill t-violet">当前 {filtered.length} 份</span>
+        {/* 计数摘要（标题已在顶栏，页内不再重复大标题） */}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <p className="text-[12px] text-ink-faint">共 {cases.length} 份 · 待评估 {draftCount} 份</p>
+          {(status !== 'all' || product !== 'all' || conclusion !== 'all') && (
+            <span className="tag-pill t-violet">筛选出 {filtered.length} 份</span>
+          )}
         </div>
 
         {/* 状态筛选：换行胶囊 + 弹簧高亮 */}

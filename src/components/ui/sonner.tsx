@@ -63,6 +63,15 @@ function Toaster({ className, style, icons, ...props }: ToasterProps) {
           textAlign: 'center',
           padding: '10px 24px',
         },
+        // Toast 里的操作按钮（如「去设置」）统一成品牌胶囊，避免 sonner 默认的深色方块
+        actionButtonStyle: {
+          borderRadius: 999,
+          background: 'var(--primary)',
+          color: 'var(--primary-foreground)',
+          height: 30,
+          padding: '0 12px',
+          fontWeight: 600,
+        },
       }}
       icons={{
         success: (

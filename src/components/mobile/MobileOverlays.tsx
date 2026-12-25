@@ -148,7 +148,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
             compact
             icon={<BellOff className="size-7 text-ink-faint" />}
             title={allItems.length === 0 ? '暂无提醒' : '这一类都处理完了'}
-            desc={allItems.length === 0 ? '有复查到期或关键告知缺失时，会在这里提醒你。' : '切换上方分类看看其他项。'}
+            desc={allItems.length === 0 ? '有配置待办、复查到期或关键告知缺失时，会在这里提醒你。' : '切换上方分类看看其他项。'}
           />
         ) : (
           <div className="flex flex-col gap-2">
@@ -168,10 +168,14 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
                   <span
                     className={cn(
                       'tile-ico is-sm',
-                      it.kind === 'followup' ? 't-amber' : 't-rose',
+                      it.kind === 'followup' ? 't-amber' : it.kind === 'disclosure' ? 't-rose' : 't-violet',
                     )}
                   >
-                    {it.kind === 'followup' ? <CalendarClock className="size-[18px]" /> : <FileWarning className="size-[18px]" />}
+                    {it.kind === 'followup'
+                      ? <CalendarClock className="size-[18px]" />
+                      : it.kind === 'disclosure'
+                        ? <FileWarning className="size-[18px]" />
+                        : <Sparkles className="size-[18px]" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.875rem] font-semibold text-ink">{it.title}</span>

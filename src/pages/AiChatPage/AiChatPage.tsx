@@ -4,10 +4,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Copy, RotateCcw, Sparkles } from 'lucide-react';
+import { Copy, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppBar, Mascot } from '@/components/app';
-import { IcSpark, IcWechat } from '@/components/icons';
+import { IcWechat } from '@/components/icons';
 import { AIChatComposer, AIThinkingLoader, PromptLibrary, type PromptGroup } from '@/components/motion';
 import { askAi, listAiModels, newChatMessage, type ChatMessage } from '@/services/aiChat';
 import { copyWithToast } from '@/lib/clipboard';
@@ -116,7 +116,12 @@ export default function AiChatPage() {
     const question = (text ?? input).trim();
     if (!question || sending) return;
     if (!configured) {
-      toast.error('请先在「设置 → AI 模型配置」添加模型');
+      // 配置提醒统一在顶栏铃铛里；这里只在尝试提问时用 Toast 给一个直达设置的入口
+      toast.error('尚未配置 AI 模型，请先到设置添加', {
+        id: 'ai-unconfigured',
+        duration: 5000,
+        action: { label: '去设置', onClick: () => navigate('/settings') },
+      });
       return;
     }
     haptic();
@@ -137,7 +142,7 @@ export default function AiChatPage() {
       setSending(false);
       scrollToBottom();
     }
-  }, [input, sending, configured, messages, scrollToBottom, selectedModelId]);
+  }, [input, sending, configured, messages, scrollToBottom, selectedModelId, navigate]);
 
   // 带 ?q= 进来：自动问一次（没配模型时已在上面预填，不弹错误）
   useEffect(() => {
@@ -163,17 +168,6 @@ export default function AiChatPage() {
         className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3"
         onPointerDown={closeKeyboard}
       >
-        {!configured && (
-          <button
-            type="button"
-            onClick={() => navigate('/settings')}
-            className="mb-3 flex w-full items-start gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3 py-2.5 text-left text-[0.8125rem] leading-relaxed text-primary"
-          >
-            <IcSpark size={16} className="mt-0.5 shrink-0" />
-            <span>尚未配置大模型。到「设置 → AI 模型配置」添加后即可问答；未配置时知识库检索照常可用。</span>
-          </button>
-        )}
-
         {messages.length === 0 ? (
           <div className="flex flex-col gap-4 pt-2">
             <div className="relative overflow-hidden rounded-[28px] border border-border bg-card px-5 pb-5 pt-5 shadow-[var(--shadow-card)]">
@@ -294,7 +288,6 @@ export default function AiChatPage() {
           onChange={setInput}
           onSend={() => void send()}
           sending={sending}
-          sendDisabled={!configured}
           onFocus={() => scrollToBottom(true)}
         />
       </div>

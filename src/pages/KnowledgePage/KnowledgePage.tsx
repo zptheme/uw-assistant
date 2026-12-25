@@ -3,10 +3,10 @@
 // → 底部白色胶囊输入条 + 渐变圆形发送钮；悬浮「问小保 · 当前病种」胶囊。
 // 检索走本地 SQLite（searchUwDiseases），零 AI 依赖；前两条结果完整展开，其余只露病名。
 // EXPORTS: default KnowledgePage
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ChevronUp, Copy, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, RefreshCw, X } from 'lucide-react';
 import { AppBar, Mascot } from '@/components/app';
 import { ConclusionBadge } from '@/components/shared';
 import { conclusionToneText } from '@/components/shared/conclusionTone';
@@ -15,10 +15,12 @@ import {
   AnimatedEmpty,
   MorphTip,
   MorphTipGroup,
+  SuggestDropdown,
   SwapText,
   highlightMatch,
+  type SuggestItem,
 } from '@/components/motion';
-import { searchUwDiseases } from '@/db/repositories';
+import { searchUwDiseases, suggestUwDiseases } from '@/db/repositories';
 import { useAppStore } from '@/stores/app-store';
 import { CONCLUSION_META, type IUwDisease } from '@/data/types';
 import { diseaseProfile } from '@/domain/diseaseProfile';
@@ -80,9 +82,13 @@ export default function KnowledgePage() {
   ));
   const [input, setInput] = useState('');
   const [searching, setSearching] = useState(false);
+  // 输入联想：聚焦且有内容时在输入条上方展开；中文输入法组词期间先不查，避免拼音串触发无结果
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [composing, setComposing] = useState(false);
   // 前两条默认展开，其余先只露病名，点开再看完整口径
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // 悬浮「问小保」把当前病名带过去，省掉再打一遍字
   const lastAnswer = [...messages].reverse().find((m) => m.role === 'assistant');
@@ -116,6 +122,10 @@ export default function KnowledgePage() {
     const q = (raw ?? input).trim();
     if (!q || searching || !ready) return;
     haptic();
+    // 发起检索先收起联想和键盘，把屏幕让给结果
+    setSuggestOpen(false);
+    setComposing(false);
+    inputRef.current?.blur();
     setMessages((prev) => [...prev, { id: mid(), role: 'user', content: q }]);
     setInput('');
     setSearching(true);
@@ -127,6 +137,34 @@ export default function KnowledgePage() {
       scrollToBottom();
     }, 240);
   }, [input, searching, ready, scrollToBottom]);
+
+  /** 输入联想只查病名，最多 6 条；随输入实时更新 */
+  const suggestions = useMemo<SuggestItem[]>(() => {
+    if (!ready || composing || !suggestOpen) return [];
+    const q = input.trim();
+    if (!q) return [];
+    try {
+      return suggestUwDiseases(q, 6).map((d) => ({
+        id: d.id,
+        label: d.name,
+        meta: d.category || undefined,
+      }));
+    } catch {
+      return [];
+    }
+  }, [ready, composing, suggestOpen, input]);
+
+  const pickSuggestion = useCallback((item: SuggestItem) => {
+    setSuggestOpen(false);
+    ask(item.label);
+  }, [ask]);
+
+  const clearInput = () => {
+    setInput('');
+    setSuggestOpen(false);
+    setComposing(false);
+    inputRef.current?.focus();
+  };
 
   return (
     <MorphTipGroup>
@@ -380,22 +418,45 @@ export default function KnowledgePage() {
           )}
         </div>
 
-        {/* 底部白色胶囊输入条 + 渐变圆形发送钮 */}
-        <div className="kb-input shrink-0 border-t border-border/50 bg-card/80 px-4 pt-2.5 backdrop-blur-xl">
+        {/* 底部白色胶囊输入条 + 渐变圆形发送钮；联想下拉向上展开 */}
+        <div className="kb-input relative z-30 shrink-0 border-t border-border/50 bg-card/80 px-4 pt-2.5 backdrop-blur-xl">
           <form
             onSubmit={(e) => { e.preventDefault(); ask(); }}
-            className="app-search h-[52px] border-transparent shadow-[0_10px_26px_hsl(234_80%_60%/0.16)]"
+            className="app-search relative h-[52px] border-transparent shadow-[0_10px_26px_hsl(234_80%_60%/0.16)]"
           >
             <IcSearch size={18} className="shrink-0 text-ink-faint" />
             <input
+              ref={inputRef}
               id="kb-input"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onFocus={() => scrollToBottom(true)}
+              onChange={(e) => { setInput(e.target.value); setSuggestOpen(true); }}
+              onFocus={() => { setSuggestOpen(true); scrollToBottom(true); }}
+              onBlur={() => { setSuggestOpen(false); setComposing(false); }}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={(e) => { setComposing(false); setInput(e.currentTarget.value); setSuggestOpen(true); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }}
               placeholder="输入疾病名，如「乳腺结节 3 级」"
-              enterKeyHint="send"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={suggestions.length > 0}
+              aria-label="输入疾病名检索核保知识库"
               className="text-[14px]"
             />
+            {input && (
+              <button
+                type="button"
+                aria-label="清空输入"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={clearInput}
+                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-ink-faint active:scale-90"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
             <button
               type="submit"
               aria-label="发送"
@@ -404,6 +465,12 @@ export default function KnowledgePage() {
             >
               <IcArrowRight size={18} />
             </button>
+            <SuggestDropdown
+              items={suggestions}
+              query={input.trim()}
+              onPick={pickSuggestion}
+              placement="top"
+            />
           </form>
         </div>
 

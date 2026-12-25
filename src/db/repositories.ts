@@ -141,6 +141,29 @@ export function searchUwDiseases(keyword: string, limit = 8): IUwDisease[] {
     [kw, `${kw}%`, `%${kw}%`, `%${kw}%`, `%${kw}%`, `%${kw}%`, `%${kw}%`, limit]);
 }
 
+/**
+ * 知识库输入联想：只按病名匹配（命中名称优先于摘要/建议），最多 6 条。
+ * 「乳腺结节 3 级」这类带分级/空格的长输入，取第一个词去匹配病名，联想更聚焦。
+ */
+export function suggestUwDiseases(keyword: string, limit = 6): IUwDisease[] {
+  const raw = keyword.trim();
+  if (!raw) return [];
+  const head = raw.split(/[\s，,、]+/).find(Boolean) ?? raw;
+  const likeHead = `%${head}%`;
+  const likeRaw = `%${raw}%`;
+  return queryAll<IUwDisease>(
+    `SELECT * FROM uw_diseases
+     WHERE deleted_at IS NULL AND name LIKE ?
+     ORDER BY CASE
+       WHEN name = ? THEN 0
+       WHEN name LIKE ? THEN 1
+       WHEN name LIKE ? THEN 2
+       ELSE 3
+     END, hot DESC, length(name) ASC, name ASC
+     LIMIT ?`,
+    [likeHead, raw, `${head}%`, likeRaw, limit]);
+}
+
 /** 知识库全部分类与条数（分类条数是库的属性，数字千分位由 UI 格式化） */
 export function uwDiseaseCategories(): { name: string; count: number }[] {
   return sqlPort.query<{ name: string; count: number }>(

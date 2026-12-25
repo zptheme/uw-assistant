@@ -1,10 +1,10 @@
-// 工作台（保鉴 2.0 · 首页）：问候头 + 小保吉祥物 → 渐变「今日待办」大卡 → 三快捷胶囊
-// → 单行提醒条（按天可关）→ 最近案例单卡（最多 3 行）→ 一行合规。
+// 工作台（保鉴 2.0 · 首页）：问候头 + 小保吉祥物 → 渐变「今日待办」大卡（点开进铃铛）→ 三快捷胶囊
+// → 最近案例单卡（最多 3 行）→ 一行合规。提醒统一收敛到顶栏铃铛，页内不放重复提醒条。
 // 去掉旧版进度双卡与指南双卡，只保留「今天要做什么」。
 // EXPORTS: default DashboardPage
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useAppStore } from '@/stores/app-store';
 import { todayISO } from '@/lib/date';
 import { buildDisclosureChecklist } from '@/domain/disclosure';
@@ -15,13 +15,12 @@ import { CountUp } from '@/components/ui/count-up';
 import { AnimatedEmpty, EASE_OUT } from '@/components/motion';
 import { fmtDate } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { usePref } from '@/lib/prefs';
+import { openNotifications } from '@/components/mobile/MobileOverlays';
 import { cn } from '@/lib/utils';
 import {
   IcArrowRight,
   IcChecklist,
   IcChevronRight,
-  IcClose,
   IcHistory,
   IcPlusRing,
   IcShield,
@@ -46,21 +45,6 @@ export default function DashboardPage() {
   const docs = useAppStore((s) => s.data.docs);
 
   const activeCases = useMemo(() => cases.filter((c) => c.status !== 'archived'), [cases]);
-
-  // 提示条关闭状态：按天记录，第二天自动重新出现
-  const [dismissedRaw, setDismissedRaw] = usePref<string>('dashboard.notice.dismissed.v1', '{}');
-  const dismissed = useMemo<Record<string, string>>(() => {
-    try {
-      return JSON.parse(dismissedRaw) as Record<string, string>;
-    } catch {
-      return {};
-    }
-  }, [dismissedRaw]);
-  const today = todayISO();
-  const dismissNotice = (id: string) => {
-    haptic();
-    setDismissedRaw(JSON.stringify({ ...dismissed, [id]: today }));
-  };
 
   const dueFollowupCount = useMemo(() => {
     const t = todayISO();
@@ -89,23 +73,13 @@ export default function DashboardPage() {
   }, [assessments]);
 
   const todoCount = pendingDisclosureCount + dueFollowupCount;
-  const todoTarget = pendingDisclosureCount > 0 ? '/cases' : dueFollowupCount > 0 ? '/history' : '/cases';
-
-  const notices = useMemo(() => {
-    const list: { id: string; text: string; action: string; to: string; tone: 'amber' | 'violet' }[] = [];
-    if (dueFollowupCount > 0) {
-      list.push({ id: 'followup', text: `${dueFollowupCount} 项复查已到期，建议重新评估`, action: '去重评', to: '/history', tone: 'amber' });
-    }
-    if (pendingDisclosureCount > 0) {
-      list.push({ id: 'disclosure', text: `${pendingDisclosureCount} 份案例缺关键告知，结论会被降级`, action: '去补充', to: '/cases', tone: 'amber' });
-    }
-    if (cases.length === 0) {
-      list.push({ id: 'first', text: '还没有案例，先录一份试试', action: '新建', to: '/cases/new', tone: 'violet' });
-    }
-    return list.filter((n) => dismissed[n.id] !== today);
-  }, [dueFollowupCount, pendingDisclosureCount, cases.length, dismissed, today]);
 
   const go = (path: string) => { haptic(); navigate(path); };
+  /** 有待办时点大卡直接进铃铛面板（提醒统一出口），没待办时回案例列表 */
+  const openTodo = () => {
+    if (todoCount > 0) { haptic(); openNotifications(); }
+    else go('/cases');
+  };
 
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${WEEK[now.getDay()]}`;
@@ -148,7 +122,7 @@ export default function DashboardPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.34, ease: EASE_OUT }}
           whileTap={{ scale: 0.985 }}
-          onClick={() => go(todoTarget)}
+          onClick={openTodo}
           className="today-card flex w-full items-center gap-4 text-left"
         >
           <span className="today-ring actuarial-num">
@@ -164,7 +138,7 @@ export default function DashboardPage() {
               <span className="today-pill">复查到期 {dueFollowupCount}</span>
             </span>
             <span className="mt-2 block text-[11.5px] opacity-80">
-              {todoCount > 0 ? '点开查看需要处理的案例' : '暂无到期与缺资料事项'}
+              {todoCount > 0 ? '点开铃铛查看待处理提醒' : '暂无到期与缺资料事项'}
             </span>
           </span>
           <span className="today-arrow relative z-[1]">
@@ -186,43 +160,6 @@ export default function DashboardPage() {
             </button>
           ))}
         </div>
-
-        {/* 单行提醒条（同屏只显示第一条，按天可关） */}
-        <AnimatePresence initial={false}>
-          {notices.slice(0, 1).map((n) => (
-            <motion.div
-              key={n.id}
-              layout
-              initial={{ opacity: 0, y: -8, height: 0 }}
-              animate={{ opacity: 1, y: 0, height: 'auto' }}
-              exit={{ opacity: 0, x: 24, height: 0 }}
-              transition={{ duration: 0.24, ease: EASE_OUT }}
-              className="overflow-hidden"
-            >
-              <div className={cn('notice-bar', n.tone === 'violet' && 't-violet')}>
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-card text-primary">
-                  <IcShield size={15} />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{n.text}</span>
-                <button
-                  type="button"
-                  onClick={() => go(n.to)}
-                  className="h-7 shrink-0 rounded-full bg-card px-2.5 text-[12px] font-semibold text-primary active:scale-[0.96]"
-                >
-                  {n.action}
-                </button>
-                <button
-                  type="button"
-                  aria-label="关闭提示"
-                  onClick={() => dismissNotice(n.id)}
-                  className="shrink-0 p-1 text-ink-faint active:scale-90"
-                >
-                  <IcClose size={14} />
-                </button>
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
 
         {/* 最近案例（单卡，最多 3 行） */}
         <section>

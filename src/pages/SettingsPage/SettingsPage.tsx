@@ -337,8 +337,8 @@ export default function SettingsPage() {
                   <IcCpu size={19} />
                 </span>
                 <p className="text-[13px] font-semibold text-ink">还没有配置模型</p>
-                <p className="mt-1 max-w-[17rem] text-[11.5px] leading-relaxed text-ink-faint">
-                  可同时添加多条（不同服务商或不同模型），在「问小保」与评估前随时切换
+                <p className="mt-1 text-[11.5px] leading-relaxed text-ink-faint">
+                  添加后，问小保与评估前都能切换使用
                 </p>
               </div>
             ) : (
@@ -476,9 +476,6 @@ export default function SettingsPage() {
             >
               <Plus className="size-4" /> 添加模型
             </button>
-            <p className="mt-2.5 px-1 text-[11.5px] leading-relaxed text-ink-faint">
-              可同时保存多条模型；标「默认」的一条在未单独选择时使用。「问小保」输入框上方和案例「评估设置」里都能切换模型。
-            </p>
           </div>
         </Section>
 

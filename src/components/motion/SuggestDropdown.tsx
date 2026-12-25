@@ -21,6 +21,8 @@ export interface SuggestDropdownProps {
   /** 当前输入内容，用于高亮与重置选中/收起状态 */
   query: string;
   onPick: (item: SuggestItem) => void;
+  /** 展开方向：默认贴在输入框下方；底部固定的输入条用 top 向上展开 */
+  placement?: 'bottom' | 'top';
   className?: string;
 }
 
@@ -50,9 +52,10 @@ export function highlightMatch(text: string, query: string): React.ReactNode {
   );
 }
 
-export function SuggestDropdown({ items, query, onPick, className }: SuggestDropdownProps) {
+export function SuggestDropdown({ items, query, onPick, placement = 'bottom', className }: SuggestDropdownProps) {
   const hlId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const up = placement === 'top';
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const open = !dismissed && items.length > 0;
@@ -112,13 +115,14 @@ export function SuggestDropdown({ items, query, onPick, className }: SuggestDrop
           ref={rootRef}
           role="listbox"
           aria-label="疾病联想"
-          initial={{ opacity: 0, y: -6, scale: 0.97 }}
+          initial={{ opacity: 0, y: up ? 6 : -6, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -4, scale: 0.98 }}
+          exit={{ opacity: 0, y: up ? 4 : -4, scale: 0.98 }}
           transition={SPRING_SOFT}
-          style={{ transformOrigin: 'top center' }}
+          style={{ transformOrigin: up ? 'bottom center' : 'top center' }}
           className={cn(
-            'absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-xl border border-card-border bg-popover p-1 shadow-[var(--shadow-panel)]',
+            'absolute inset-x-0 z-30 overflow-hidden rounded-xl border border-card-border bg-popover p-1 shadow-[var(--shadow-panel)]',
+            up ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+6px)]',
             className,
           )}
         >

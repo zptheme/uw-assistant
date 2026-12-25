@@ -4,7 +4,7 @@
 // 那会让一个「算分 / 调接口」的纯领域模块依赖仓储 —— 现在触库的部分集中在这里，
 // domain 只留服务商清单与 HTTP 调用。
 //
-// EXPORTS: getAiConfig, saveAiConfig
+// EXPORTS: getAiConfig, saveAiConfig, AI_CONFIG_EVENT
 import { getSetting, setSetting } from '@/db/repositories';
 import { migrateLegacy, type AiConfig, type ModelEntry } from '@/domain/ai';
 
@@ -26,6 +26,10 @@ export function getAiConfig(): AiConfig {
   return migrated;
 }
 
+/** 模型配置变更事件：设置页保存后让顶栏铃铛的「配置提醒」即时刷新，不用等路由切换 */
+export const AI_CONFIG_EVENT = 'uw:ai-config';
+
 export function saveAiConfig(cfg: AiConfig): void {
   setSetting('ai_config', cfg);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(AI_CONFIG_EVENT));
 }

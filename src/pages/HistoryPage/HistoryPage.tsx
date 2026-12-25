@@ -98,12 +98,8 @@ export default function HistoryPage() {
       <AppBar title="评估历史" onBack={() => { haptic(); navigate('/'); }} />
 
       <div className="page-pad flex flex-1 flex-col gap-3 pt-2 lg:px-0">
-        <div className="flex items-end justify-between gap-2 px-1">
-          <div>
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-ink">评估历史</h1>
-            <p className="mt-1 text-[12px] text-ink-faint">共 {assessments.length} 条 · 当前筛选 {filtered.length} 条</p>
-          </div>
-        </div>
+        {/* 计数摘要（标题已在顶栏，页内不再重复大标题） */}
+        <p className="px-1 text-[12px] text-ink-faint">共 {assessments.length} 条 · 当前筛选 {filtered.length} 条</p>
 
         {/* 结论分布条：点色条即筛选（再点取消） */}
         {assessments.length > 0 && (
