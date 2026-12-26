@@ -8,6 +8,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useOverlayBack } from '@/lib/overlayStack';
 import { SPRING } from './presets';
 
 /** 最近一次指针按下的位置（全局只记一份，弹窗打开时据此算生长原点） */
@@ -66,6 +67,7 @@ export function AnimatedModal({
   const dragControls = useDragControls();
   const contentRef = React.useRef<HTMLDivElement>(null);
   const [origin, setOrigin] = React.useState<string | undefined>(undefined);
+  useOverlayBack(open, () => onOpenChange(false), { block: !showClose });
 
   // 以指针位置相对弹窗的坐标作为 transform-origin（只在桌面端生效）
   React.useLayoutEffect(() => {

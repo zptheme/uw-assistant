@@ -15,7 +15,12 @@ import { openExternal } from '@/lib/openExternal';
 import { useThemeMode } from '@/lib/theme';
 import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { useHeroParallax } from '@/hooks/use-hero-parallax';
-import { notifyDueFollowups } from '@/lib/notify';
+import { notifyDueFollowups, scheduleUpcomingFollowups } from '@/lib/notify';
+import {
+  applyFollowupAction, parseNativeNotificationPayload, parsePluginAction,
+  type NotificationTapPayload,
+} from '@/lib/notificationEvents';
+import { isTauri } from '@/lib/platform';
 import { bootMark, bootReport } from '@/lib/bootPerf';
 import { useBootHint } from '@/lib/bootState';
 import { haptic } from '@/lib/haptics';
@@ -23,18 +28,42 @@ import { cn } from '@/lib/utils';
 import { BrandMark } from '@/components/app';
 import { IcSearch } from '@/components/icons';
 import { CommandPalette, openCommandPalette } from '@/components/motion';
-import { MobileOverlays } from '@/components/mobile/MobileOverlays';
+import { MobileOverlays, openNotifications } from '@/components/mobile/MobileOverlays';
+import { NoticeBanner } from '@/components/mobile/NoticeBanner';
 import { UpdateDialog } from '@/components/app';
 import { useUpdateStore } from '@/stores/update-store';
 
 type NavDir = 'forward' | 'back';
 
+/** 页面滚动位置记忆：从详情返回列表 / 知识库结果时回到原位置，不跳顶 */
+const scrollMemory = new Map<string, number>();
+
 /** 单层页面：按「这一层自己的 location」解析路由，保证退场层内容不被新路由覆盖。 */
 const PageLayer = ({ loc, dir, phase }: { loc: Location; dir: NavDir; phase: 'enter' | 'exit' }) => {
   const element = useRoutes(PAGES, loc);
   const fill = loc.pathname === '/ai-chat' || loc.pathname === '/knowledge';
+  const layerRef = useRef<HTMLDivElement>(null);
+  const scrollKey = `${loc.pathname}${loc.search}`;
+
+  useEffect(() => {
+    if (phase !== 'enter') return;
+    const el = layerRef.current;
+    if (!el) return;
+    const saved = scrollMemory.get(scrollKey) ?? 0;
+    if (saved > 0 && el.scrollHeight > saved) {
+      // 等页面首帧渲染完再恢复，避免图片 / 异步内容尚未撑开时被截断
+      requestAnimationFrame(() => { if (layerRef.current === el) el.scrollTop = saved; });
+    }
+    const onScroll = () => scrollMemory.set(scrollKey, el.scrollTop);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scrollMemory.set(scrollKey, el.scrollTop);
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [phase, scrollKey, loc.key]);
+
   return (
-    <div className={`page-layer page-${phase}-${dir}`} aria-hidden={phase === 'exit'}>
+    <div ref={layerRef} className={`page-layer page-${phase}-${dir}`} aria-hidden={phase === 'exit'}>
       <div className={cn('mx-auto flex w-full max-w-[620px] flex-col lg:max-w-[1200px] lg:px-8 lg:py-6', fill ? 'h-full min-h-0' : 'min-h-full')}>
         {element}
         <footer className="mt-auto hidden px-6 pb-2 pt-6 text-center text-[0.8125rem] leading-relaxed text-ink-faint lg:block lg:px-0">
@@ -106,12 +135,90 @@ export const Layout = () => {
   }, [init]);
 
   const bootLogged = useRef(false);
+  const pendingTapRef = useRef<NotificationTapPayload | null>(null);
+  const lastTapRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const runNotificationTap = (payload: NotificationTapPayload | null) => {
+    if (!payload) return;
+    if (!useAppStore.getState().ready) {
+      pendingTapRef.current = payload;
+      return;
+    }
+    // 原生桥与通知插件 onAction 可能对同一次点击各触发一次：短窗口内按动作+通知 id 去重
+    const key = `${payload.actionId}|${payload.followupId}|${payload.notificationId ?? ''}|${payload.route}`;
+    const now = Date.now();
+    if (key === lastTapRef.current.key && now - lastTapRef.current.at < 1500) return;
+    lastTapRef.current = { key, at: now };
+
+    if (payload.actionId === 'done' || payload.actionId === 'snooze') {
+      if (payload.followupId && applyFollowupAction(payload.actionId, payload.followupId)) return;
+      openNotifications();
+      return;
+    }
+    if (payload.route === '__notifications__') {
+      openNotifications();
+      return;
+    }
+    if (payload.route) navigate(payload.route);
+  };
+  const runTapRef = useRef(runNotificationTap);
+  runTapRef.current = runNotificationTap;
+
+  useEffect(() => {
+    if (!ready || !pendingTapRef.current) return;
+    const p = pendingTapRef.current;
+    pendingTapRef.current = null;
+    runTapRef.current(p);
+  }, [ready]);
+
+  useEffect(() => {
+    // 冷启动点击系统通知：MainActivity 在 Web 就绪后回调这里
+    window.__onNativeNotificationTap = (raw: string) => {
+      runTapRef.current(parseNativeNotificationPayload(raw));
+    };
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    if (isTauri()) {
+      void import('@tauri-apps/plugin-notification')
+        .then(async (plugin) => {
+          if (disposed) return;
+          const l = await plugin.onAction((event) => {
+            runTapRef.current(parsePluginAction(event.actionId, event.notification));
+          });
+          unlisten = () => { void l.unregister(); };
+        })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+      delete window.__onNativeNotificationTap;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    // 点空白处收起软键盘（输入框 / 按钮 / 标签自身不处理，避免误收）
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && t.closest('input, textarea, select, label, button, a, [contenteditable="true"]')) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+        active.blur();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     if (import.meta.env.DEV && !bootLogged.current) { bootLogged.current = true; bootReport(); }
     // 到期提醒不抢首屏：等首页首帧渲染完再查，避免和首屏抢主线程
     const dueTimer = window.setTimeout(() => { void notifyDueFollowups(); }, 500);
-    return () => window.clearTimeout(dueTimer);
+    const scheduleTimer = window.setTimeout(() => { void scheduleUpcomingFollowups(); }, 1800);
+    return () => {
+      window.clearTimeout(dueTimer);
+      window.clearTimeout(scheduleTimer);
+    };
   }, [ready]);
 
   const checkAppUpdate = useUpdateStore((s) => s.check);
@@ -122,12 +229,12 @@ export const Layout = () => {
   }, [ready, checkAppUpdate]);
 
   if (!ready) {
-    // 只保留一个与原生冷启动一致的品牌标识，避免原生启动页之后再闪一段完整网页启动页
+    // 启动只保留「加载数据库」这一屏：原生冷启动图与首帧品牌占位均已移除
     return (
-      <div className="splash-screen" role="status" aria-label="正在启动">
+      <div className="splash-screen" role="status" aria-label="正在加载数据库">
         <div className="splash-status">
           <BrandMark size={132} glow className="splash-logo" />
-          {bootHint ? <p className="splash-hint">{bootHint}</p> : null}
+          <p className="splash-hint">{bootHint || '正在加载数据库…'}</p>
         </div>
       </div>
     );
@@ -268,6 +375,7 @@ export const Layout = () => {
       </nav>
 
       <Toaster />
+      <NoticeBanner />
       <CommandPalette />
       <MobileOverlays />
       <UpdateDialog />

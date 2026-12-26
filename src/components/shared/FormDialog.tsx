@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { useOverlayBack } from '@/lib/overlayStack';
 
 export interface FormDialogProps {
   open: boolean;
@@ -45,6 +46,8 @@ export function FormDialog({
   className,
   children,
 }: FormDialogProps) {
+  // 提交中禁止返回关闭，避免中途打断保存
+  useOverlayBack(open, () => onOpenChange(false), { block: submitting });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={className}>

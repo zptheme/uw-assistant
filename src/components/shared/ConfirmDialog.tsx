@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { useOverlayBack } from '@/lib/overlayStack';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -37,6 +38,7 @@ export default function ConfirmDialog({
   children,
   onConfirm,
 }: ConfirmDialogProps) {
+  useOverlayBack(open, () => onOpenChange(false));
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>

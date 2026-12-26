@@ -11,6 +11,7 @@ import { readCurrentRole, setCurrentRole as persistRole } from '@/lib/auth';
 import type { AppRole } from '@/data/types';
 import { ROLE_META } from '@/data/types';
 import { DEFAULT_AVATAR } from '@/lib/avatar';
+import { addDaysISO } from '@/lib/date';
 import { bootMark } from '@/lib/bootPerf';
 
 export interface CaseForm {
@@ -108,6 +109,10 @@ interface AppState {
   saveFollowup(caseId: string, assessmentId: string, conclusion: UwConclusion, dueDate: string, note: string): IUwFollowup;
   /** 完成 / 取消完成复查提醒 */
   toggleFollowupDone(id: string): void;
+  /** 延后复查提醒（按天），返回原到期日便于撤销 */
+  postponeFollowup(id: string, days: number): string | null;
+  /** 恢复 / 指定复查到期日 */
+  setFollowupDueDate(id: string, dueDate: string): void;
   deleteFollowup(id: string): void;
 }
 
@@ -277,6 +282,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!row) return;
     const done = row.done ? 0 : 1;
     repos.followups.update(id, { done, done_at: done ? new Date().toISOString() : '' });
+    const updated = repos.followups.get(id);
+    if (updated) applyMirrorChange(set, 'followups', { kind: 'upsert', row: updated });
+    void persistNow();
+  },
+
+  postponeFollowup(id, days) {
+    const row = repos.followups.get(id);
+    if (!row) return null;
+    const prev = row.due_date;
+    const next = addDaysISO(row.due_date || new Date().toISOString().slice(0, 10), days);
+    repos.followups.update(id, { due_date: next });
+    const updated = repos.followups.get(id);
+    if (updated) applyMirrorChange(set, 'followups', { kind: 'upsert', row: updated });
+    void persistNow();
+    return prev;
+  },
+
+  setFollowupDueDate(id, dueDate) {
+    const row = repos.followups.get(id);
+    if (!row) return;
+    repos.followups.update(id, { due_date: dueDate });
     const updated = repos.followups.get(id);
     if (updated) applyMirrorChange(set, 'followups', { kind: 'upsert', row: updated });
     void persistNow();

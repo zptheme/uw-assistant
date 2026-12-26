@@ -1222,3 +1222,60 @@ html.kb-focus .knowledge-screen .kb-input {
   letter-spacing: 0.04em;
   animation: none;
 }
+
+/* ── 移动端交互优化 ───────────────────────────────────────────────── */
+/* 浮层打开时锁住背景页面滚动，避免滚动穿透 / 回弹 */
+html.overlay-open .page-layer {
+  overflow: hidden !important;
+  touch-action: none;
+}
+.m-sheet-handle-hit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  touch-action: none;
+}
+.m-sheet-handle-hit .m-sheet-handle {
+  margin: 0;
+}
+.m-sheet-panel {
+  overscroll-behavior: contain;
+}
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (pointer: coarse) {
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+  /* 顶栏图标保持视觉 36px，透明热区扩到 44px 方便拇指点按 */
+  .app-bar-btn::after,
+  .app-bar-profile::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+  }
+  .compare-scroll,
+  .kb-suggest-scroll {
+    overscroll-behavior: contain;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-blob,
+  .splash-ring,
+  .splash-mark,
+  .splash-name,
+  .splash-tag,
+  .splash-loader,
+  .splash-bar i {
+    animation: none;
+  }
+}

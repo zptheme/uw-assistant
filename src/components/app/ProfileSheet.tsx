@@ -3,8 +3,9 @@
 // EXPORTS: ProfileSheet
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { Camera, Check, Loader2, X } from 'lucide-react';
+import { useOverlayBack } from '@/lib/overlayStack';
 import { toast } from 'sonner';
 import { AVATAR_PRESETS, DEFAULT_AVATAR, isCustomAvatar, readAvatarFile } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
@@ -29,6 +30,8 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
   const [nickDraft, setNickDraft] = useState(uiNickname);
   const [sigDraft, setSigDraft] = useState(uiSignature);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const dragControls = useDragControls();
+  useOverlayBack(open, onClose);
 
   // 每次打开都同步一次最新值，避免在上次未保存的草稿上继续改
   useEffect(() => {
@@ -84,13 +87,27 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ duration: 0.3, ease: EASE_OUT }}
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.35 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 110 || info.velocity.y > 720) onClose();
+            }}
             role="dialog"
             aria-modal="true"
             aria-label="个性设置"
             className="flex max-h-[88%] flex-col overflow-hidden rounded-t-[28px] bg-card shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border" aria-hidden />
+            <div
+              className="flex h-5 shrink-0 touch-none items-center justify-center pt-2"
+              aria-hidden
+              onPointerDown={(e) => dragControls.start(e)}
+            >
+              <div className="h-1 w-9 rounded-full bg-border" />
+            </div>
 
             <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-2 pt-2">
               <div className="min-w-0">

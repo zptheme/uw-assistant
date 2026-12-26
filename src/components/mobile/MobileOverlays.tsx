@@ -8,12 +8,13 @@
 // EXPORTS: MobileOverlays, openNotifications, openSearchSheet, closeMobileSheet
 import * as React from 'react';
 import { useSyncExternalStore } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, BellOff, BookOpen, Bot, CalendarClock, CheckCheck, ChevronRight, FileWarning,
-  FolderSearch, PlusCircle, Search, Sparkles, X,
+  BellOff, CalendarClock, Check, CheckCheck, ChevronRight, Clock, FileWarning, Search, Sparkles, X,
 } from 'lucide-react';
+import { useOverlayBack } from '@/lib/overlayStack';
+import { applyFollowupAction } from '@/lib/notificationEvents';
 import { useAppStore } from '@/stores/app-store';
 import { searchUwDiseases } from '@/db/repositories';
 import { NAV_ITEMS } from '@/lib/nav';
@@ -61,6 +62,8 @@ function Sheet({
   children: React.ReactNode;
   full?: boolean;
 }) {
+  const dragControls = useDragControls();
+  useOverlayBack(true, onClose);
   return (
     <div className="m-sheet-root" role="dialog" aria-modal="true" aria-label={label}>
       <motion.div
@@ -78,13 +81,21 @@ function Sheet({
         exit={{ y: '100%' }}
         transition={{ type: 'spring', stiffness: 380, damping: 38 }}
         drag="y"
+        dragControls={dragControls}
+        dragListener={false}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.35 }}
         onDragEnd={(_, info) => {
           if (info.offset.y > 110 || info.velocity.y > 720) onClose();
         }}
       >
-        <div className="m-sheet-handle" aria-hidden />
+        <div
+          className="m-sheet-handle-hit"
+          aria-hidden
+          onPointerDown={(e) => dragControls.start(e)}
+        >
+          <div className="m-sheet-handle" />
+        </div>
         {children}
       </motion.div>
     </div>
@@ -154,38 +165,60 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col gap-2">
             <AnimatePresence initial={false}>
               {shown.map((it, i) => (
-                <motion.button
+                <motion.div
                   key={it.id}
-                  type="button"
                   layout
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: 24 }}
                   transition={{ duration: 0.22, ease: EASE_OUT, delay: i * 0.03 }}
-                  onClick={() => openItem(it)}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-card-border bg-card p-3 text-left shadow-[var(--shadow-card)] active:scale-[0.99]"
+                  className="overflow-hidden rounded-2xl border border-card-border bg-card shadow-[var(--shadow-card)]"
                 >
-                  <span
-                    className={cn(
-                      'tile-ico is-sm',
-                      it.kind === 'followup' ? 't-amber' : it.kind === 'disclosure' ? 't-rose' : 't-violet',
-                    )}
+                  <button
+                    type="button"
+                    onClick={() => openItem(it)}
+                    className="flex w-full items-center gap-3 p-3 text-left active:scale-[0.99]"
                   >
-                    {it.kind === 'followup'
-                      ? <CalendarClock className="size-[18px]" />
-                      : it.kind === 'disclosure'
-                        ? <FileWarning className="size-[18px]" />
-                        : <Sparkles className="size-[18px]" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.875rem] font-semibold text-ink">{it.title}</span>
-                    <span className="mt-0.5 block truncate text-[0.75rem] text-ink-soft">{it.desc}</span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-[0.6875rem] text-ink-faint">{it.meta}</span>
-                    <ChevronRight className="ml-auto mt-1 size-4 text-ink-faint" />
-                  </span>
-                </motion.button>
+                    <span
+                      className={cn(
+                        'tile-ico is-sm',
+                        it.kind === 'followup' ? 't-amber' : it.kind === 'disclosure' ? 't-rose' : 't-violet',
+                      )}
+                    >
+                      {it.kind === 'followup'
+                        ? <CalendarClock className="size-[18px]" />
+                        : it.kind === 'disclosure'
+                          ? <FileWarning className="size-[18px]" />
+                          : <Sparkles className="size-[18px]" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[0.875rem] font-semibold text-ink">{it.title}</span>
+                      <span className="mt-0.5 block truncate text-[0.75rem] text-ink-soft">{it.desc}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[0.6875rem] text-ink-faint">{it.meta}</span>
+                      <ChevronRight className="ml-auto mt-1 size-4 text-ink-faint" />
+                    </span>
+                  </button>
+                  {it.kind === 'followup' && (
+                    <div className="flex items-center gap-2 border-t border-border/60 px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => { haptic(); applyFollowupAction('done', it.id.slice(2)); }}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full bg-success/12 text-[12px] font-semibold text-success active:scale-[0.97]"
+                      >
+                        <Check className="size-3.5" /> 已处理
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { haptic(); applyFollowupAction('snooze', it.id.slice(2)); }}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full bg-muted text-[12px] font-semibold text-ink-soft active:scale-[0.97]"
+                      >
+                        <Clock className="size-3.5" /> 延后 7 天
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
               ))}
             </AnimatePresence>
           </div>
@@ -515,15 +548,6 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
 /* ── 总入口：Layout 只挂这一份 ───────────────────────────── */
 export function MobileOverlays() {
   const kind = useSheetKind();
-
-  React.useEffect(() => {
-    if (!kind) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeMobileSheet();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [kind]);
 
   return (
     <AnimatePresence>

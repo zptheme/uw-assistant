@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
+import { useOverlayBack } from '@/lib/overlayStack';
 import { toast } from 'sonner';
 import { Check, ChevronDown, ChevronUp, Copy, History, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { AppBar, Mascot } from '@/components/app';
@@ -124,6 +125,8 @@ export default function KnowledgePage() {
   const [compareMap, setCompareMap] = useState<Record<string, IUwDisease>>({});
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareDiffOnly, setCompareDiffOnly] = useState(false);
+  const compareDragControls = useDragControls();
+  useOverlayBack(compareOpen, () => setCompareOpen(false));
   // 输入联想：聚焦且有内容时在输入条上方展开；中文输入法组词期间先不查，避免拼音串触发无结果
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -790,10 +793,25 @@ export default function KnowledgePage() {
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
                 transition={{ duration: 0.3, ease: EASE_OUT }}
+                drag="y"
+                dragControls={compareDragControls}
+                dragListener={false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.35 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 110 || info.velocity.y > 720) setCompareOpen(false);
+                }}
                 className="flex max-h-[88%] flex-col overflow-hidden rounded-t-[28px] bg-card shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 pb-3 pt-4">
+                <div
+                  className="flex h-5 shrink-0 touch-none items-center justify-center pt-2"
+                  aria-hidden
+                  onPointerDown={(e) => compareDragControls.start(e)}
+                >
+                  <div className="h-1 w-9 rounded-full bg-border" />
+                </div>
+                <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 pb-3 pt-1">
                   <div className="min-w-0">
                     <h3 className="text-[16px] font-bold text-ink">多病种对比</h3>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">

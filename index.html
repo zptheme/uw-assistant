@@ -16,57 +16,13 @@
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/icon.png" />
     <style>
-      /* 首帧占位只保留与原生冷启动一致的品牌标识，不再出现第二段文字/进度条启动页 */
-      #boot-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: radial-gradient(120% 90% at 50% 0%, #f7f5ff 0%, #eef0ff 48%, #f6efff 100%);
-      }
-      #boot-splash .bs-mark {
-        width: 132px;
-        height: 132px;
-        border-radius: 28px;
-        box-shadow: 0 24px 46px rgba(91, 100, 246, 0.34), 0 4px 12px rgba(91, 100, 246, 0.22);
-      }
-      @media (prefers-color-scheme: dark) {
-        #boot-splash { background: linear-gradient(165deg, #1a1b33 0%, #141521 48%, #1c1830 100%); }
-      }
+      /* 首帧只铺与页面一致的底色，避免白屏闪烁；品牌启动占位已移除，只保留 React 侧「加载数据库」一屏 */
+      html, body { margin: 0; background: #f4f2ff; }
+      @media (prefers-color-scheme: dark) { html, body { background: #141521; } }
     </style>
   </head>
   <body>
-    <div id="root">
-      <div id="boot-splash" role="status" aria-label="正在启动">
-        <svg class="bs-mark" viewBox="0 0 120 120" aria-hidden="true">
-          <defs>
-            <linearGradient id="bs-bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#5063ff" />
-              <stop offset="0.52" stop-color="#6d5bf7" />
-              <stop offset="1" stop-color="#9b5cff" />
-            </linearGradient>
-            <linearGradient id="bs-shield" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#fff" />
-              <stop offset="1" stop-color="#ece8ff" />
-            </linearGradient>
-            <linearGradient id="bs-pulse" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#4f63ff" />
-              <stop offset="1" stop-color="#955cff" />
-            </linearGradient>
-          </defs>
-          <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#bs-bg)" />
-          <circle cx="36" cy="30" r="44" fill="#fff" opacity="0.14" />
-          <circle cx="98" cy="104" r="40" fill="#ff8ad8" opacity="0.18" />
-          <path d="M60 24.5 C 67 29 75.5 31 83.5 31.7 C 84.5 55.8 80.6 74.2 60 95 C 39.4 74.2 35.5 55.8 36.5 31.7 C 44.5 31 53 29 60 24.5 Z" fill="#241a66" opacity="0.16" transform="translate(0 1.6)" />
-          <path d="M60 24.5 C 67 29 75.5 31 83.5 31.7 C 84.5 55.8 80.6 74.2 60 95 C 39.4 74.2 35.5 55.8 36.5 31.7 C 44.5 31 53 29 60 24.5 Z" fill="url(#bs-shield)" />
-          <path d="M41 59 H 49.6 L 54.2 49.4 L 60.3 69.8 L 66 52.8 L 70 59 H 78.6" fill="none" stroke="url(#bs-pulse)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M87 17.5 L 88.7 22.4 L 93.6 24.1 L 88.7 25.8 L 87 30.7 L 85.3 25.8 L 80.4 24.1 L 85.3 22.4 Z" fill="#fff" />
-        </svg>
-
-      </div>
-    </div>
+    <div id="root"></div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>

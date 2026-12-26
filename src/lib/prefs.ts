@@ -2,11 +2,24 @@
 // 不再使用 localStorage / sessionStorage / IndexedDB 承载任何应用数据。
 // 说明：偏好 key 统一加 "ui:" 前缀，与业务设置（reminderAdvance 等业务键）区分开。
 // EXPORTS: readPref, writePref, usePref
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useAppStore } from '@/stores/app-store';
 import { repos, upsertSetting } from '@/db/repositories';
 
 const PREFIX = 'ui:';
+
+// 偏好写入后通知所有 usePref 订阅者重渲染（否则页面内开关等受控组件不会即时更新）
+const prefListeners = new Set<() => void>();
+let prefVersion = 0;
+
+function subscribePrefs(cb: () => void): () => void {
+  prefListeners.add(cb);
+  return () => { prefListeners.delete(cb); };
+}
+
+function getPrefVersion(): number {
+  return prefVersion;
+}
 
 const withPrefix = (key: string): string => `${PREFIX}${key}`;
 
@@ -26,8 +39,9 @@ export function readPref<T>(key: string, fallback: T): T {
 export function writePref<T>(key: string, value: T): void {
   const k = withPrefix(key);
   upsertSetting(k, value);
-  // 回读真实行（upsert 后必存在，deleted_at 已清），以 key 为准同步内存，避免内存滞后导致重复插入
-  // 偏好直接来自 settings 表（仓储），无需内存镜像：读时实时取，杜绝滞后。
+  prefVersion += 1;
+  prefListeners.forEach((cb) => cb());
+  // 偏好直接来自 settings 表（仓储），无需内存镜像：读时实时取，订阅者由上面的版本号驱动更新。
 }
 
 /**
@@ -38,6 +52,7 @@ export function usePref<T extends boolean | string | number>(
   key: string,
   fallback: T,
 ): [T, (next: T | ((prev: T) => T)) => void] {
+  useSyncExternalStore(subscribePrefs, getPrefVersion, () => 0);
   const raw = repos.settings.list().find((x) => x.key === withPrefix(key) && !x.deleted_at)?.value;
   const value = useMemo<T>(() => {
     if (raw === undefined) return fallback;

@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
+import { useOverlayBack } from '@/lib/overlayStack';
 import {
   BellPlus,
   ChevronLeft,
@@ -315,6 +316,9 @@ export default function AiChatPage() {
   const [readingImages, setReadingImages] = useState(false);
   // 大图预览（待发送缩略图 / 已发送的报告图都可放大查看）
   const [preview, setPreview] = useState<{ list: ReportImage[]; index: number } | null>(null);
+  const historyDragControls = useDragControls();
+  useOverlayBack(!!preview, () => setPreview(null));
+  useOverlayBack(historyOpen, () => setHistoryOpen(false));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -1043,10 +1047,25 @@ export default function AiChatPage() {
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
                 transition={{ duration: 0.3, ease: EASE_OUT }}
+                drag="y"
+                dragControls={historyDragControls}
+                dragListener={false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.35 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 110 || info.velocity.y > 720) setHistoryOpen(false);
+                }}
                 className="flex max-h-[78%] flex-col overflow-hidden rounded-t-[28px] bg-card shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 pb-3 pt-4">
+                <div
+                  className="flex h-5 shrink-0 touch-none items-center justify-center pt-2"
+                  aria-hidden
+                  onPointerDown={(e) => historyDragControls.start(e)}
+                >
+                  <div className="h-1 w-9 rounded-full bg-border" />
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 pb-3 pt-1">
                   <div className="min-w-0">
                     <h3 className="text-[16px] font-bold text-ink">对话历史</h3>
                     <p className="mt-0.5 text-[11px] text-ink-faint">仅保存在本机 · 报告图片不保存 · 最多 20 条</p>

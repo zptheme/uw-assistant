@@ -1,9 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Android 12+ 系统启动画面：淡紫底 + 品牌标识，与页面内启动页同色同标 -->
+    <!-- Android 12+ 系统强制启动画面：底色与页面一致、图标透明，避免多出一段品牌启动图 -->
     <style name="Theme.uw_assistant" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">@drawable/splash_screen</item>
+        <item name="android:windowBackground">@color/splash_bg_center</item>
         <item name="android:windowSplashScreenBackground">@color/splash_bg_center</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
-        <item name="android:windowSplashScreenAnimationDuration">280</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
 </resources>

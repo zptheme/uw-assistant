@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, Bot, FolderSearch, PlusCircle, Search, Sparkles } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { searchUwDiseases } from '@/db/repositories';
+import { useOverlayBack } from '@/lib/overlayStack';
 import { NAV_ITEMS } from '@/lib/nav';
 import { can } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
@@ -44,6 +45,7 @@ export function CommandPalette() {
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState(0);
   const listRef = React.useRef<HTMLDivElement>(null);
+  useOverlayBack(open, () => setOpen(false));
 
   // 快捷键与外部唤起
   React.useEffect(() => {

@@ -3,8 +3,9 @@
 // EXPORTS: UpdateDialog
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Download, Loader2, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useOverlayBack } from '@/lib/overlayStack';
 import { BrandMark } from './BrandMark';
 import { useUpdateStore } from '@/stores/update-store';
 import { APP_VERSION } from '@/lib/brand';
@@ -36,11 +37,13 @@ export function UpdateDialog() {
   const retryInstall = useUpdateStore((s) => s.retryInstall);
   const dismiss = useUpdateStore((s) => s.dismiss);
   const [mounted, setMounted] = useState(false);
+  const dragControls = useDragControls();
+  const busy = phase === 'downloading' || phase === 'installing';
+  useOverlayBack(open && !!release, dismiss, { block: busy });
 
   useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;
 
-  const busy = phase === 'downloading' || phase === 'installing';
   const pct = progress >= 0 ? Math.round(progress * 100) : null;
   const sizeText = fmtSize(total || release?.apkSize || 0);
   const dateText = fmtDate(release?.publishedAt ?? '');
@@ -66,9 +69,23 @@ export function UpdateDialog() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 32, scale: 0.98 }}
             transition={{ duration: 0.3, ease: EASE_OUT }}
+            drag={busy ? false : 'y'}
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.35 }}
+            onDragEnd={(_, info) => {
+              if (!busy && (info.offset.y > 110 || info.velocity.y > 720)) dismiss();
+            }}
             className="relative flex max-h-[calc(100vh-0.5rem)] w-full max-w-[400px] flex-col overflow-hidden rounded-t-[28px] border border-card-border bg-card px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl sm:max-h-[calc(100vh-3rem)] sm:rounded-[28px] sm:pb-5"
           >
-            <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden" aria-hidden />
+            <div
+              className="mx-auto mb-3 flex h-5 w-full shrink-0 touch-none items-center justify-center sm:hidden"
+              aria-hidden
+              onPointerDown={(e) => { if (!busy) dragControls.start(e); }}
+            >
+              <div className="h-1 w-10 rounded-full bg-border" />
+            </div>
 
             {!busy && (
               <button

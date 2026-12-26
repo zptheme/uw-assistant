@@ -1,7 +1,7 @@
 // 核保案例（保鉴 2.0）：左对齐大标题 + 计数 → 状态胶囊 → 险种 / 结论下拉 → 单卡行列表
 // → 右下角悬浮渐变胶囊「＋ 新建案例」。无页内搜索框（顶栏放大镜 = 全局搜索）。
 // EXPORTS: default CaseListPage
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { RotateCcw, Trash2 } from 'lucide-react';
@@ -29,6 +29,13 @@ const STATUS_TABS: { key: 'all' | CaseStatus; label: string }[] = [
   { key: 'archived', label: '已归档' },
 ];
 
+// 离开列表看详情再返回时保留上次筛选，不重置到「全部」
+const listFilterMemory: {
+  status: 'all' | CaseStatus;
+  product: string;
+  conclusion: 'all' | UwConclusion;
+} = { status: 'all', product: 'all', conclusion: 'all' };
+
 export default function CaseListPage() {
   const navigate = useNavigate();
   const role = useAppStore((s) => s.role);
@@ -38,10 +45,16 @@ export default function CaseListPage() {
   const restoreCase = useAppStore((s) => s.restoreCase);
   const maskNames = useAppStore((s) => s.uiMaskNames);
 
-  const [status, setStatus] = useState<'all' | CaseStatus>('all');
-  const [product, setProduct] = useState('all');
-  const [conclusion, setConclusion] = useState<'all' | UwConclusion>('all');
+  const [status, setStatus] = useState<'all' | CaseStatus>(listFilterMemory.status);
+  const [product, setProduct] = useState(listFilterMemory.product);
+  const [conclusion, setConclusion] = useState<'all' | UwConclusion>(listFilterMemory.conclusion);
   const [pendingDelete, setPendingDelete] = useState<IUwCase | null>(null);
+
+  useEffect(() => {
+    listFilterMemory.status = status;
+    listFilterMemory.product = product;
+    listFilterMemory.conclusion = conclusion;
+  }, [status, product, conclusion]);
 
   const lastAssessmentByCase = useMemo(() => {
     const m = new Map<string, UwConclusion>();

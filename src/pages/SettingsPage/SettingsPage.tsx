@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BookOpen, Check, ChevronDown, Copy, Cpu, DatabaseBackup, Eye, Globe, KeyRound, Loader2, Plus, RefreshCw, ScrollText, ShieldCheck, Sparkles, Trash2, Type as TypeIcon, Users,
+  BellRing, BookOpen, Check, ChevronDown, Copy, Cpu, DatabaseBackup, Eye, Globe, KeyRound, Loader2, Plus, RefreshCw, ScrollText, ShieldCheck, Sparkles, Trash2, Type as TypeIcon, Users, VolumeX,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { useUpdateStore } from '@/stores/update-store';
@@ -33,6 +33,8 @@ import { ROLE_META, type AppRole } from '@/data/types';
 import { fmtDateTime } from '@/lib/format';
 import { saveBytes } from '@/lib/export';
 import { APP_VERSION } from '@/lib/brand';
+import { usePref } from '@/lib/prefs';
+import { clearScheduledFollowups, scheduleUpcomingFollowups } from '@/lib/notify';
 import { haptic } from '@/lib/haptics';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -137,6 +139,10 @@ export default function SettingsPage() {
   const [pinEnabled, setPinEnabled] = useState(() => hasPin());
   const [clearDialog, setClearDialog] = useState(false);
   const [clearCats, setClearCats] = useState<ClearCategory[]>(['cases']);
+  const [notifyEnabled, setNotifyEnabled] = usePref<boolean>('notify.followups.enabled', true);
+  const [quietEnabled, setQuietEnabled] = usePref<boolean>('notify.quiet.enabled', false);
+  const [quietStart, setQuietStart] = usePref<string>('notify.quiet.start', '21:00');
+  const [quietEnd, setQuietEnd] = usePref<string>('notify.quiet.end', '08:00');
 
   useEffect(() => {
     void dbFilePath().then(setDbPath);
@@ -631,6 +637,72 @@ export default function SettingsPage() {
               <Plus className="size-4" /> 添加模型
             </button>
           </div>
+        </Section>
+
+        {/* 提示与通知：系统只负责到期提醒，其余提醒统一收在顶栏铃铛 */}
+        <Section title="提醒与通知">
+          <div className="m-card overflow-hidden">
+            <SettingRow
+              icon={<BellRing className="size-[18px]" />}
+              label="复查到期通知"
+              summary={notifyEnabled ? '到期当天通过系统横幅 / 通知栏提醒' : '已关闭系统通知，仅保留应用内铃铛'}
+              right={(
+                <Switch
+                  checked={notifyEnabled}
+                  aria-label="复查到期通知"
+                  onCheckedChange={(v) => {
+                    haptic();
+                    setNotifyEnabled(v);
+                    if (v) void scheduleUpcomingFollowups();
+                    else { void clearScheduledFollowups(); toast('已关闭复查到期系统通知'); }
+                  }}
+                />
+              )}
+            />
+            <div className="mx-4 h-px bg-border" />
+            <SettingRow
+              icon={<VolumeX className="size-[18px]" />}
+              label="静默时段"
+              summary={quietEnabled ? `${quietStart}–${quietEnd} 不弹提醒（时区跟随系统）` : '已关闭'}
+              right={(
+                <Switch
+                  checked={quietEnabled}
+                  aria-label="静默时段"
+                  onCheckedChange={(v) => { haptic(); setQuietEnabled(v); }}
+                />
+              )}
+            />
+            {quietEnabled && (
+              <>
+                <div className="mx-4 h-px bg-border" />
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <label className="flex flex-1 items-center gap-2 text-[12.5px] text-ink-soft">
+                    开始
+                    <Input
+                      type="time"
+                      value={quietStart}
+                      onChange={(e) => setQuietStart(e.target.value || '21:00')}
+                      className="h-9 flex-1 rounded-xl text-[13px]"
+                      aria-label="静默时段开始时间"
+                    />
+                  </label>
+                  <label className="flex flex-1 items-center gap-2 text-[12.5px] text-ink-soft">
+                    结束
+                    <Input
+                      type="time"
+                      value={quietEnd}
+                      onChange={(e) => setQuietEnd(e.target.value || '08:00')}
+                      className="h-9 flex-1 rounded-xl text-[13px]"
+                      aria-label="静默时段结束时间"
+                    />
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+          <p className="px-1.5 text-[11px] leading-relaxed text-ink-faint">
+            应用内铃铛始终可靠；部分手机省电策略可能延后系统通知，可在系统设置里允许自启动 / 关闭省电限制。
+          </p>
         </Section>
 
         {/* 设置行 */}

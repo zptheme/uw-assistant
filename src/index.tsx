@@ -7,6 +7,7 @@ import { ErrorFallback } from '@/components/ErrorFallback';
 import { initDatabase } from '@/db/database';
 import { bootMark } from '@/lib/bootPerf';
 import { installPersistHooks } from '@/lib/persistHooks';
+import { installOverlayBackBridge } from '@/lib/overlayStack';
 import App from './app';
 import './index.css';
 
@@ -18,6 +19,8 @@ void initDatabase().catch((e) => {
 
 // 关窗 / 刷新 / 切后台的落盘兜底：pagehide / visibilitychange / Tauri onCloseRequested 全接上
 installPersistHooks();
+// Android 返回键 / 侧滑返回统一桥：先关闭最上层弹窗，再由原生处理页面后退
+installOverlayBackBridge();
 
 const landingRoute = (() => {
   const hash = window.location.hash.replace(/^#/, '');
