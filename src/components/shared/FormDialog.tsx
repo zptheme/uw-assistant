@@ -50,7 +50,11 @@ export function FormDialog({
   useOverlayBack(open, () => onOpenChange(false), { block: submitting });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={className}>
+      <DialogContent
+        className={className}
+        onRequestClose={() => onOpenChange(false)}
+        swipeEnabled={!submitting}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

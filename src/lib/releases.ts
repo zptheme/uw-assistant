@@ -12,6 +12,14 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: '0.5.14',
+    date: '12-26',
+    items: [
+      '手机手势更顺：底部面板与通用弹窗支持下拉关闭，抓手与标题行都能拖动，系统返回手势也能关闭浮层',
+      '页面切换更自然：前进与返回加强滑入滑出过渡，确认框在手机端改为底部弹层',
+      '防误触更稳：输入或键盘弹起时暂停下拉与回弹手势，弹窗内容独立滚动不抢手势',
+    ],
+  },  {
     version: '0.5.13',
     date: '12-26',
     items: [

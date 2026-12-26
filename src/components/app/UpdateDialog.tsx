@@ -1,7 +1,7 @@
 // 升级弹窗（保鉴 2.0 底部弹层 / 居中卡片）：展示版本、更新说明、下载进度与授权引导。
 // 通过 portal 挂到 body，避免被页面层 overflow / transform 裁切。
 // EXPORTS: UpdateDialog
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Download, Loader2, ShieldCheck, Sparkles, X } from 'lucide-react';
@@ -10,6 +10,7 @@ import { BrandMark } from './BrandMark';
 import { useUpdateStore } from '@/stores/update-store';
 import { APP_VERSION } from '@/lib/brand';
 import { EASE_OUT } from '@/lib/motion';
+import { shouldDismissSwipe, startSwipeDown } from '@/lib/swipeDismiss';
 
 function fmtSize(bytes: number): string {
   if (!bytes || bytes <= 0) return '';
@@ -38,6 +39,7 @@ export function UpdateDialog() {
   const dismiss = useUpdateStore((s) => s.dismiss);
   const [mounted, setMounted] = useState(false);
   const dragControls = useDragControls();
+  const cardRef = useRef<HTMLDivElement>(null);
   const busy = phase === 'downloading' || phase === 'installing';
   useOverlayBack(open && !!release, dismiss, { block: busy });
 
@@ -61,6 +63,7 @@ export function UpdateDialog() {
           onClick={(e) => { if (e.target === e.currentTarget && !busy) dismiss(); }}
         >
           <motion.div
+            ref={cardRef}
             key="update-card"
             role="dialog"
             aria-modal="true"
@@ -75,14 +78,14 @@ export function UpdateDialog() {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.35 }}
             onDragEnd={(_, info) => {
-              if (!busy && (info.offset.y > 110 || info.velocity.y > 720)) dismiss();
+              if (!busy && shouldDismissSwipe(info, cardRef.current)) dismiss();
             }}
             className="relative flex max-h-[calc(100vh-0.5rem)] w-full max-w-[400px] flex-col overflow-hidden rounded-t-[28px] border border-card-border bg-card px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl sm:max-h-[calc(100vh-3rem)] sm:rounded-[28px] sm:pb-5"
           >
             <div
-              className="mx-auto mb-3 flex h-5 w-full shrink-0 touch-none items-center justify-center sm:hidden"
+              className="mx-auto mb-2 flex h-8 w-full shrink-0 touch-none items-center justify-center sm:hidden"
               aria-hidden
-              onPointerDown={(e) => { if (!busy) dragControls.start(e); }}
+              onPointerDown={(e) => startSwipeDown(e, cardRef.current, dragControls, { enabled: !busy })}
             >
               <div className="h-1 w-10 rounded-full bg-border" />
             </div>

@@ -2,8 +2,10 @@
 
 import * as React from "react"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
+import { motion, useDragControls } from "framer-motion"
 
 import { cn } from "@/lib/utils"
+import { shouldDismissSwipe, startSwipeDown } from "@/lib/swipeDismiss"
 import { buttonVariants } from "@/components/ui/button"
 
 function AlertDialog({
@@ -46,21 +48,55 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
+  onRequestClose,
+  swipeEnabled = true,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+  /** 移动端下滑关闭回调（不传则禁用下滑手势） */
+  onRequestClose?: () => void
+  /** 是否允许下滑关闭 */
+  swipeEnabled?: boolean
+}) {
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const dragControls = useDragControls()
+  const canSwipe = !!onRequestClose && swipeEnabled
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
-      <AlertDialogPrimitive.Content
-        data-slot="alert-dialog-content"
-        className={cn(
-          // 移动端（<lg）：宽度留 1rem 边距、限高可滚动（内容多的确认单在矮屏上不溢出）、底部避开手势条；
-          // lg 及以上才用桌面尺寸。项目断点约定只有 lg，shadcn 默认的 sm: 全部改为 lg:。
-          "solid-panel data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-lg:max-w-[calc(100%-2rem)] max-lg:max-h-[calc(100dvh-2rem)] max-lg:overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-[var(--shadow-panel)] duration-200 max-w-lg max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
-          className
-        )}
-        {...props}
-      />
+      <AlertDialogPrimitive.Content asChild {...props}>
+        <motion.div
+          ref={panelRef}
+          data-slot="alert-dialog-content"
+          drag={canSwipe ? "y" : false}
+          dragControls={dragControls}
+          dragListener={false}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0, bottom: 0.35 }}
+          onDragEnd={(_, info) => {
+            if (canSwipe && shouldDismissSwipe(info, panelRef.current)) onRequestClose?.()
+          }}
+          className={cn(
+            // 移动端（<lg）：底部弹层 + 抓手，可下滑或返回手势关闭，内容区独立滚动、底部避开手势条；
+            // lg 及以上保持居中桌面对话框。项目断点约定只有 lg，不使用 sm:。
+            "solid-panel data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex w-full flex-col translate-x-[-50%] translate-y-[-50%] rounded-lg border p-6 shadow-[var(--shadow-panel)] duration-200 max-w-lg lg:max-h-[calc(100dvh-2rem)] max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto max-lg:left-0 max-lg:translate-x-0 max-lg:translate-y-0 max-lg:max-w-none max-lg:max-h-[86dvh] max-lg:rounded-b-none max-lg:rounded-t-[24px] max-lg:border-x-0 max-lg:border-b-0 max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+            className
+          )}
+        >
+          <div
+            aria-hidden
+            className="mx-auto -mt-2 mb-1 flex h-6 w-full shrink-0 touch-none items-center justify-center lg:hidden"
+            onPointerDown={(e) =>
+              startSwipeDown(e, panelRef.current, dragControls, { enabled: canSwipe, zone: 40 })
+            }
+          >
+            <div className="h-1 w-10 rounded-full bg-muted" />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="grid gap-4">{children}</div>
+          </div>
+        </motion.div>
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   )
 }

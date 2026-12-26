@@ -3,6 +3,7 @@
 // 松手立刻撤掉 is-pulling，触发 CSS 里的回弹曲线。
 // EXPORTS: useHeroParallax
 import { useEffect, type RefObject } from 'react';
+import { isKeyboardGestureLocked } from '@/lib/swipeDismiss';
 
 const MAX_PULL = 150; // 下拉最多放大到 ~1.21，再用力也不继续涨
 const PULL_DAMP = 0.55;
@@ -40,6 +41,10 @@ export function useHeroParallax(ref: RefObject<HTMLElement | null>, enabled = tr
     let startY = 0;
     let pulling = false;
     const onTouchStart = (e: TouchEvent) => {
+      if (isKeyboardGestureLocked()) {
+        pulling = false;
+        return;
+      }
       const scroller = scrollerOf(e.target);
       if (!scroller || scroller.scrollTop > 0 || e.touches.length !== 1) {
         pulling = false;
@@ -50,7 +55,7 @@ export function useHeroParallax(ref: RefObject<HTMLElement | null>, enabled = tr
       root.classList.add('is-pulling');
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (!pulling) return;
+      if (!pulling || isKeyboardGestureLocked()) return;
       const dy = (e.touches[0].clientY - startY) * PULL_DAMP;
       if (dy <= 0) {
         root.style.setProperty('--pull', '0');

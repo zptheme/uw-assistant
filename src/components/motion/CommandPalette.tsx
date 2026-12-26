@@ -5,7 +5,7 @@
 // EXPORTS: CommandPalette, openCommandPalette
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, Bot, FolderSearch, PlusCircle, Search, Sparkles } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
@@ -17,6 +17,7 @@ import { haptic } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { AnimatedEmpty } from './AnimatedEmpty';
 import { SPRING } from './presets';
+import { shouldDismissSwipe, startSwipeDown } from '@/lib/swipeDismiss';
 
 /** 从任何地方唤起命令面板（工作台搜索框、顶栏按钮、快捷键都走这里） */
 export function openCommandPalette(): void {
@@ -45,6 +46,8 @@ export function CommandPalette() {
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState(0);
   const listRef = React.useRef<HTMLDivElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const dragControls = useDragControls();
   useOverlayBack(open, () => setOpen(false));
 
   // 快捷键与外部唤起
@@ -229,6 +232,15 @@ export function CommandPalette() {
             <div className="pointer-events-none fixed inset-0 z-[80] flex justify-center px-3 pt-[9vh] sm:pt-[12vh]">
               <DialogPrimitive.Content asChild forceMount>
                 <motion.div
+                  ref={panelRef}
+                  drag="y"
+                  dragControls={dragControls}
+                  dragListener={false}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.35 }}
+                  onDragEnd={(_, info) => {
+                    if (shouldDismissSwipe(info, panelRef.current)) setOpen(false);
+                  }}
                   initial={{ opacity: 0, scale: 0.96, y: -10 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97, y: -8 }}
@@ -236,6 +248,13 @@ export function CommandPalette() {
                   style={{ transformOrigin: 'top center' }}
                   className="pointer-events-auto flex h-fit max-h-[76vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-card-border bg-popover shadow-[var(--shadow-panel)] outline-none"
                 >
+                  <div
+                    aria-hidden
+                    className="mx-auto flex h-6 w-full shrink-0 touch-none items-center justify-center pt-1.5 sm:hidden"
+                    onPointerDown={(e) => startSwipeDown(e, panelRef.current, dragControls, { zone: 32 })}
+                  >
+                    <div className="h-1 w-9 rounded-full bg-border" />
+                  </div>
                   <DialogPrimitive.Title className="sr-only">搜索与快捷操作</DialogPrimitive.Title>
                   <DialogPrimitive.Description className="sr-only">
                     输入关键词搜索页面、案例与疾病核保口径，或直接把问题交给问小保

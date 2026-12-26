@@ -9,6 +9,7 @@ import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useOverlayBack } from '@/lib/overlayStack';
+import { shouldDismissSwipe, startSwipeDown } from '@/lib/swipeDismiss';
 import { SPRING } from './presets';
 
 /** 最近一次指针按下的位置（全局只记一份，弹窗打开时据此算生长原点） */
@@ -109,7 +110,7 @@ export function AnimatedModal({
                   dragConstraints={{ top: 0, bottom: 0 }}
                   dragElastic={{ top: 0, bottom: 0.55 }}
                   onDragEnd={(_, info) => {
-                    if (info.offset.y > 110 || info.velocity.y > 700) onOpenChange(false);
+                    if (showClose && shouldDismissSwipe(info, contentRef.current)) onOpenChange(false);
                   }}
                   style={{ transformOrigin: narrow ? undefined : origin }}
                   initial={narrow ? { opacity: 0, y: 48 } : { opacity: 0, scale: 0.86, y: 10 }}
@@ -126,11 +127,9 @@ export function AnimatedModal({
                 >
                   {/* 移动端拖拽手柄（仅手柄区域触发下拉，不抢内容滚动） */}
                   <div
-                    onPointerDown={(e) => {
-                      if (narrow) dragControls.start(e);
-                    }}
+                    onPointerDown={(e) => startSwipeDown(e, contentRef.current, dragControls, { enabled: narrow && showClose, zone: 40 })}
                     aria-hidden
-                    className="mx-auto -mt-1 flex h-5 w-full shrink-0 touch-none items-center justify-center sm:hidden"
+                    className="mx-auto -mt-1 flex h-8 w-full shrink-0 touch-none items-center justify-center sm:hidden"
                   >
                     <span className="h-1 w-10 rounded-full bg-muted" />
                   </div>

@@ -1,7 +1,7 @@
 // 首页头像区点按弹出的「个性设置」半屏面板：改头像（小保机器人 / 上传照片）、昵称、签名。
 // 只保存在本机（与设置页「个性设置」共用同一份 store），保存后首页顶栏即时生效。
 // EXPORTS: ProfileSheet
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { Camera, Check, Loader2, X } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useOverlayBack } from '@/lib/overlayStack';
 import { toast } from 'sonner';
 import { AVATAR_PRESETS, DEFAULT_AVATAR, isCustomAvatar, readAvatarFile } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
+import { shouldDismissSwipe, startSwipeDown } from '@/lib/swipeDismiss';
 import { EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/stores/app-store';
@@ -31,6 +32,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
   const [sigDraft, setSigDraft] = useState(uiSignature);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const dragControls = useDragControls();
+  const panelRef = useRef<HTMLDivElement>(null);
   useOverlayBack(open, onClose);
 
   // 每次打开都同步一次最新值，避免在上次未保存的草稿上继续改
@@ -83,6 +85,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
           onClick={onClose}
         >
           <motion.div
+            ref={panelRef}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -93,7 +96,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.35 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y > 110 || info.velocity.y > 720) onClose();
+              if (shouldDismissSwipe(info, panelRef.current)) onClose();
             }}
             role="dialog"
             aria-modal="true"
@@ -102,14 +105,17 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="flex h-5 shrink-0 touch-none items-center justify-center pt-2"
+              className="flex h-8 shrink-0 touch-none items-center justify-center"
               aria-hidden
-              onPointerDown={(e) => dragControls.start(e)}
+              onPointerDown={(e) => startSwipeDown(e, panelRef.current, dragControls)}
             >
               <div className="h-1 w-9 rounded-full bg-border" />
             </div>
 
-            <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-2 pt-2">
+            <div
+            className="flex shrink-0 touch-none select-none items-center justify-between gap-2 px-5 pb-2 pt-2"
+            onPointerDown={(e) => startSwipeDown(e, panelRef.current, dragControls, { zone: 100 })}
+          >
               <div className="min-w-0">
                 <h3 className="text-[17px] font-extrabold tracking-[-0.01em] text-ink">个性设置</h3>
                 <p className="mt-0.5 text-[11px] text-ink-faint">头像、昵称与签名，仅保存在本机</p>

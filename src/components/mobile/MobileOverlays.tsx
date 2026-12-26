@@ -26,6 +26,7 @@ import { usePref } from '@/lib/prefs';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { EASE_OUT } from '@/lib/motion';
+import { shouldDismissSwipe, startSwipeDown } from '@/lib/swipeDismiss';
 import { IcArrowRight, IcPlusRing, IcSearch, IcSpark, IcFolder } from '@/components/icons';
 
 /* ── 外部状态：哪块面板开着 ─────────────────────────────── */
@@ -63,6 +64,7 @@ function Sheet({
   full?: boolean;
 }) {
   const dragControls = useDragControls();
+  const panelRef = React.useRef<HTMLDivElement>(null);
   useOverlayBack(true, onClose);
   return (
     <div className="m-sheet-root" role="dialog" aria-modal="true" aria-label={label}>
@@ -75,6 +77,7 @@ function Sheet({
         onClick={onClose}
       />
       <motion.div
+        ref={panelRef}
         className={cn('m-sheet-panel', full ? 'is-full' : 'is-auto')}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
@@ -85,14 +88,14 @@ function Sheet({
         dragListener={false}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.35 }}
+        onPointerDown={(e) => startSwipeDown(e, panelRef.current, dragControls, { zone: 96 })}
         onDragEnd={(_, info) => {
-          if (info.offset.y > 110 || info.velocity.y > 720) onClose();
+          if (shouldDismissSwipe(info, panelRef.current)) onClose();
         }}
       >
         <div
           className="m-sheet-handle-hit"
           aria-hidden
-          onPointerDown={(e) => dragControls.start(e)}
         >
           <div className="m-sheet-handle" />
         </div>
@@ -120,7 +123,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet onClose={onClose} label="提醒">
-      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-1">
+      <div className="flex touch-none select-none items-center justify-between gap-2 px-4 pb-2 pt-1">
         <div className="flex items-baseline gap-2">
           <h2 className="text-[1.125rem] font-semibold text-ink">提醒</h2>
           <span className="text-[0.75rem] text-ink-faint">{unread.length > 0 ? `${unread.length} 条待处理` : '都处理完了'}</span>

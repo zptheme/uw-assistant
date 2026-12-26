@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { useOverlayBack } from '@/lib/overlayStack';
+import { shouldDismissSwipe, startSwipeDown } from '@/lib/swipeDismiss';
 import { toast } from 'sonner';
 import { Check, ChevronDown, ChevronUp, Copy, History, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { AppBar, Mascot } from '@/components/app';
@@ -126,6 +127,7 @@ export default function KnowledgePage() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareDiffOnly, setCompareDiffOnly] = useState(false);
   const compareDragControls = useDragControls();
+  const comparePanelRef = useRef<HTMLDivElement>(null);
   useOverlayBack(compareOpen, () => setCompareOpen(false));
   // 输入联想：聚焦且有内容时在输入条上方展开；中文输入法组词期间先不查，避免拼音串触发无结果
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -789,6 +791,7 @@ export default function KnowledgePage() {
               onClick={() => setCompareOpen(false)}
             >
               <motion.div
+                ref={comparePanelRef}
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
@@ -799,19 +802,22 @@ export default function KnowledgePage() {
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.35 }}
                 onDragEnd={(_, info) => {
-                  if (info.offset.y > 110 || info.velocity.y > 720) setCompareOpen(false);
+                  if (shouldDismissSwipe(info, comparePanelRef.current)) setCompareOpen(false);
                 }}
                 className="flex max-h-[88%] flex-col overflow-hidden rounded-t-[28px] bg-card shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div
-                  className="flex h-5 shrink-0 touch-none items-center justify-center pt-2"
+                  className="flex h-8 shrink-0 touch-none items-center justify-center"
                   aria-hidden
-                  onPointerDown={(e) => compareDragControls.start(e)}
+                  onPointerDown={(e) => startSwipeDown(e, comparePanelRef.current, compareDragControls)}
                 >
                   <div className="h-1 w-9 rounded-full bg-border" />
                 </div>
-                <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 pb-3 pt-1">
+                <div
+                  className="flex shrink-0 touch-none select-none items-start justify-between gap-2 border-b border-border px-4 pb-3 pt-1"
+                  onPointerDown={(e) => startSwipeDown(e, comparePanelRef.current, compareDragControls, { zone: 100 })}
+                >
                   <div className="min-w-0">
                     <h3 className="text-[16px] font-bold text-ink">多病种对比</h3>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
